@@ -1,0 +1,51 @@
+# -*- mode: ruby -*-
+# vi: set ft=ruby :
+
+# ═══════════════════════════════════════════════════════
+#  NT533 Benchmark — VM Deployment với Vagrant
+#  OS: Ubuntu 22.04 LTS (Jammy)
+# ═══════════════════════════════════════════════════════
+
+Vagrant.configure("2") do |config|
+
+  config.vm.box = "ubuntu/jammy64"
+  config.vm.hostname = "benchmark-vm"
+
+  # ── Network ──────────────────────────────────────────
+  # Port forward: localhost:5000 → VM:5000 (Flask)
+  config.vm.network "forwarded_port", guest: 5000, host: 5000, host_ip: "127.0.0.1"
+  # Port forward: localhost:5432 → VM:5432 (PostgreSQL - optional debug)
+  config.vm.network "forwarded_port", guest: 5432, host: 5433, host_ip: "127.0.0.1"
+  # Private network
+  config.vm.network "private_network", ip: "192.168.56.10"
+
+  # ── VM Resources ─────────────────────────────────────
+  config.vm.provider "virtualbox" do |vb|
+    vb.name   = "NT533-Benchmark-VM"
+    vb.memory = 2048   # 2 GB RAM
+    vb.cpus   = 2      # 2 vCPUs
+    vb.gui    = false
+
+    # Optimize VirtualBox performance
+    vb.customize ["modifyvm", :id, "--natdnshostresolver1", "on"]
+    vb.customize ["modifyvm", :id, "--nictype1", "virtio"]
+    vb.customize ["modifyvm", :id, "--ioapic", "on"]
+  end
+
+  # ── Shared Folder: sync benchmark-app vào VM ─────────
+  config.vm.synced_folder "../benchmark-app", "/opt/benchmark-app",
+    owner: "vagrant", group: "vagrant",
+    mount_options: ["dmode=755", "fmode=644"]
+
+  # ── Provision ────────────────────────────────────────
+  config.vm.provision "shell", path: "provision.sh", privileged: true
+
+  # ── Post message ─────────────────────────────────────
+  config.vm.post_up_message = <<~MSG
+    ✅ NT533 Benchmark VM started!
+       App URL:  http://localhost:5000
+       SSH:      vagrant ssh
+       Shutdown: vagrant halt
+       Destroy:  vagrant destroy
+  MSG
+end

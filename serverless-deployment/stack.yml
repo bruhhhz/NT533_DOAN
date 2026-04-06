@@ -1,0 +1,29 @@
+version: 1.0
+provider:
+  name: openfaas
+  gateway: http://127.0.0.1:8081
+
+functions:
+  benchmark:
+    lang: python3-http
+    handler: ./function
+    image: benchmark-fn:latest
+    environment:
+      DB_HOST:  postgres.openfaas-fn.svc.cluster.local
+      DB_PORT:  "5432"
+      DB_USER:  postgres
+      DB_PASS:  postgres123
+      DB_NAME:  benchmark_db
+      ENV_NAME: serverless
+    labels:
+      com.openfaas.scale.min: "1"
+      com.openfaas.scale.max: "10"
+      com.openfaas.scale.target: "5"
+    annotations:
+      prometheus.io.scrape: "true"
+    limits:
+      memory: 256Mi
+      cpu: "500m"
+    requests:
+      memory: 128Mi
+      cpu: "100m"

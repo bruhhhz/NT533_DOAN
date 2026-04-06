@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NT533 - Benchmark Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+
+<body>
+
+  <!-- TOP NAV -->
+  <header class="topnav">
+    <div class="topnav-left">
+      <div class="app-logo">BenchTask</div>
+      <div class="env-chip" id="envChip">—</div>
+    </div>
+    <nav class="tab-nav">
+      <button class="tab-btn active" data-tab="benchmark">Benchmark</button>
+      <button class="tab-btn" data-tab="loadtest">Load Test</button>
+      <button class="tab-btn" data-tab="monitor">Monitor</button>
+      <button class="tab-btn" data-tab="logs">Logs</button>
+    </nav>
+    <div class="topnav-right">
+      <div class="sys-stat"><span class="sys-label">CPU</span><span id="hCpu">—</span></div>
+      <div class="sys-stat"><span class="sys-label">RAM</span><span id="hRam">—</span></div>
+      <button class="theme-toggle" id="themeToggle" title="Toggle dark/light mode">
+        <span class="theme-icon" id="themeIcon">&#9790;</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="content">
+
+    <!-- ═══ TAB: BENCHMARK ═══ -->
+    <div class="tab-panel active" id="tab-benchmark">
+      <div class="page-header">
+        <h1 class="page-title">Benchmark Runner</h1>
+        <p class="page-desc">Chạy các bài kiểm tra hiệu năng CPU, I/O và Mixed trực tiếp trên ứng dụng</p>
+      </div>
+
+      <div class="cards-3">
+
+        <!-- CPU -->
+        <div class="card">
+          <div class="card-label">CPU Workload</div>
+          <h2 class="card-title">CPU Benchmark</h2>
+          <p class="card-desc">Tính tất cả số nguyên tố từ 2 đến N bằng thuật toán sàng. Đây là tác vụ CPU-bound điển
+            hình.</p>
+
+          <div class="field">
+            <div class="field-row">
+              <label>Giới hạn N</label>
+              <span class="field-val" id="cpuNVal">10,000</span>
+            </div>
+            <input type="range" id="cpuN" min="1000" max="50000" step="1000" value="10000" />
+          </div>
+
+          <button class="btn btn-run" id="runCpu">Chạy CPU Test</button>
+          <div class="result-box hidden" id="cpuResult"></div>
+        </div>
+
+        <!-- I/O -->
+        <div class="card">
+          <div class="card-label">I/O Workload</div>
+          <h2 class="card-title">I/O Benchmark</h2>
+          <p class="card-desc">Thực hiện nhiều vòng lặp ghi và xóa dữ liệu vào PostgreSQL. Đây là tác vụ I/O-bound điển
+            hình.</p>
+
+          <div class="field">
+            <div class="field-row">
+              <label>Số vòng lặp DB</label>
+              <span class="field-val" id="ioIterVal">20</span>
+            </div>
+            <input type="range" id="ioIter" min="5" max="100" step="5" value="20" />
+          </div>
+
+          <button class="btn btn-run" id="runIo">Chạy I/O Test</button>
+          <div class="result-box hidden" id="ioResult"></div>
+        </div>
+
+        <!-- Mixed -->
+        <div class="card">
+          <div class="card-label">Mixed Workload</div>
+          <h2 class="card-title">Mixed Benchmark</h2>
+          <p class="card-desc">Kết hợp: tính số nguyên tố (CPU) + đọc/ghi DB (I/O) + tính SHA-256 hash. Mô phỏng tác vụ
+            thực tế.</p>
+
+          <div class="field">
+            <div class="field-row">
+              <label>Kết hợp tất cả workload</label>
+            </div>
+            <p class="note">CPU (n=5000) + DB insert/delete + SHA-256 hash 500 bytes</p>
+          </div>
+
+          <button class="btn btn-run" id="runMixed">Chạy Mixed Test</button>
+          <div class="result-box hidden" id="mixedResult"></div>
+        </div>
+
+      </div><!-- /cards-3 -->
+    </div>
+
+    <!-- ═══ TAB: LOAD TEST ═══ -->
+    <div class="tab-panel" id="tab-loadtest">
+      <div class="page-header">
+        <h1 class="page-title">Load Test</h1>
+        <p class="page-desc">Mô phỏng nhiều người dùng đồng thời gửi request. Đo Throughput, Latency Avg, P50 và P99.
+        </p>
+      </div>
+
+      <div class="card card-wide">
+        <div class="load-config">
+          <div class="config-field">
+            <label>Concurrent users</label>
+            <select id="loadUsers">
+              <option value="5">5</option>
+              <option value="10" selected>10</option>
+              <option value="25">25</option>
+              <option value="50">50</option>
+              <option value="100">100</option>
+            </select>
+          </div>
+          <div class="config-field">
+            <label>Requests / user</label>
+            <select id="loadReqs">
+              <option value="5">5</option>
+              <option value="10" selected>10</option>
+              <option value="20">20</option>
+              <option value="50">50</option>
+            </select>
+          </div>
+          <div class="config-field">
+            <label>Endpoint</label>
+            <select id="loadEndpoint">
+              <option value="/benchmark/cpu?n=5000">CPU (n=5,000)</option>
+              <option value="/benchmark/io?iter=10" selected>I/O (iter=10)</option>
+              <option value="/benchmark/mixed">Mixed</option>
+              <option value="/api/tasks">GET /tasks</option>
+            </select>
+          </div>
+          <button class="btn btn-run" id="runLoad">Chạy Load Test</button>
+        </div>
+
+        <div class="progress-section hidden" id="loadProgress">
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+          <p class="progress-label" id="progressLabel"></p>
+        </div>
+
+        <div class="load-result hidden" id="loadResult"></div>
+
+        <div class="load-info">
+          <p class="note">Load test chạy từ trình duyệt, dùng JavaScript Fetch API. Để đo chính xác hơn, dùng
+            <code>wrk</code> từ WSL2 hoặc Linux.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ TAB: MONITOR ═══ -->
+    <div class="tab-panel" id="tab-monitor">
+      <div class="page-header">
+        <h1 class="page-title">System Monitor</h1>
+        <p class="page-desc">Theo dõi CPU, RAM và environment info của instance đang chạy. Cập nhật mỗi 5 giây.</p>
+      </div>
+
+      <div class="cards-2">
+
+        <div class="card">
+          <div class="card-label">Processor</div>
+          <h2 class="card-title" id="mCpuVal">—</h2>
+          <div class="meter-track">
+            <div class="meter-fill meter-cpu" id="mCpuBar"></div>
+          </div>
+          <p class="card-desc">CPU utilization của process Python / container</p>
+        </div>
+
+        <div class="card">
+          <div class="card-label">Memory</div>
+          <h2 class="card-title" id="mRamVal">—</h2>
+          <div class="meter-track">
+            <div class="meter-fill meter-ram" id="mRamBar"></div>
+          </div>
+          <p class="card-desc" id="mRamDetail">— MB / — MB đang sử dụng</p>
+        </div>
+
+        <div class="card">
+          <div class="card-label">Environment</div>
+          <h2 class="card-title" id="mEnvName">—</h2>
+          <table class="info-table" id="envTable"></table>
+        </div>
+
+        <div class="card">
+          <div class="card-label">Benchmark History</div>
+          <h2 class="card-title" id="mBmCount">—</h2>
+          <p class="card-desc">Tổng số benchmark request đã ghi lại</p>
+          <table class="info-table" id="mRecentTable"></table>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ═══ TAB: LOGS ═══ -->
+    <div class="tab-panel" id="tab-logs">
+      <div class="page-header">
+        <h1 class="page-title">Benchmark Logs</h1>
+        <p class="page-desc">Lịch sử tất cả các benchmark request, ghi lại thời gian phản hồi và môi trường.</p>
+      </div>
+
+      <div class="card card-wide">
+        <div class="log-toolbar">
+          <div class="chip-group">
+            <button class="chip active" data-logfilter="all">Tất cả</button>
+            <button class="chip" data-logfilter="/benchmark/cpu">CPU</button>
+            <button class="chip" data-logfilter="/benchmark/io">I/O</button>
+            <button class="chip" data-logfilter="/benchmark/mixed">Mixed</button>
+          </div>
+          <button class="btn btn-sm" id="logRefresh">Làm mới</button>
+        </div>
+
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Endpoint</th>
+                <th>Duration (ms)</th>
+                <th>Environment</th>
+                <th>Thời gian</th>
+              </tr>
+            </thead>
+            <tbody id="logBody">
+              <tr>
+                <td colspan="5" class="empty-cell">Đang tải...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- TOAST -->
+  <div class="toast-stack" id="toastStack"></div>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+
+</html>

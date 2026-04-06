@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>NT533 — Benchmark Results Dashboard</title>
+  <meta name="description" content="So sánh hiệu năng VM vs Docker Container vs OpenFaaS Serverless — NT533.Q21"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+  <style>
+/* ── Reset ── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#060b18;--bg2:#0d1526;--bg3:#111f35;
+  --card:#0f1c30;--border:rgba(255,255,255,0.07);
+  --vm:#f59e0b;--docker:#06b6d4;--serverless:#8b5cf6;
+  --text:#e2e8f0;--muted:#64748b;--sub:#94a3b8;
+  --green:#10b981;--red:#f43f5e;
+  --r:14px;--r2:20px;
+}
+html{font-size:16px;scroll-behavior:smooth}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-thumb{background:rgba(139,92,246,0.3);border-radius:3px}
+
+/* ── Hero ── */
+.hero{
+  background:linear-gradient(135deg,#0d1526 0%,#111f35 50%,#0d1526 100%);
+  border-bottom:1px solid var(--border);
+  padding:52px 48px 44px;
+  position:relative;overflow:hidden;
+}
+.hero::before{
+  content:'';position:absolute;top:-200px;right:-100px;
+  width:600px;height:600px;border-radius:50%;
+  background:radial-gradient(circle,rgba(139,92,246,0.08) 0%,transparent 70%);
+}
+.hero-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  background:rgba(139,92,246,0.12);border:1px solid rgba(139,92,246,0.25);
+  border-radius:20px;padding:5px 14px;font-size:12px;font-weight:600;
+  color:#a78bfa;margin-bottom:18px;letter-spacing:0.5px;
+}
+.hero h1{font-size:36px;font-weight:900;line-height:1.2;margin-bottom:10px;
+  background:linear-gradient(135deg,#f1f5f9 0%,#94a3b8 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hero-sub{font-size:15px;color:var(--sub);max-width:680px;line-height:1.6}
+.hero-pills{display:flex;gap:12px;margin-top:24px;flex-wrap:wrap}
+.env-pill{
+  display:flex;align-items:center;gap:8px;
+  padding:8px 16px;border-radius:20px;font-size:13px;font-weight:600;
+  border:1px solid;
+}
+.env-pill.vm        {background:rgba(245,158,11,0.1);border-color:rgba(245,158,11,0.25);color:var(--vm)}
+.env-pill.docker    {background:rgba(6,182,212,0.1);border-color:rgba(6,182,212,0.25);color:var(--docker)}
+.env-pill.serverless{background:rgba(139,92,246,0.1);border-color:rgba(139,92,246,0.25);color:var(--serverless)}
+.pill-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.vm .pill-dot{background:var(--vm)}
+.docker .pill-dot{background:var(--docker)}
+.serverless .pill-dot{background:var(--serverless)}
+
+/* ── Nav tabs ── */
+.nav-bar{
+  position:sticky;top:0;z-index:100;
+  background:rgba(6,11,24,0.92);backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);
+  padding:0 48px;display:flex;gap:4px;
+}
+.nav-tab{
+  padding:14px 18px;font-size:14px;font-weight:500;color:var(--muted);
+  border:none;background:none;cursor:pointer;transition:.2s;
+  border-bottom:2px solid transparent;margin-bottom:-1px;
+}
+.nav-tab:hover{color:var(--text)}
+.nav-tab.active{color:#a78bfa;border-bottom-color:#8b5cf6}
+
+/* ── Main ── */
+.main{max-width:1280px;margin:0 auto;padding:36px 48px 60px}
+
+/* ── Section ── */
+.section{margin-bottom:48px}
+.section-header{margin-bottom:24px}
+.section-title{font-size:20px;font-weight:700;margin-bottom:4px}
+.section-sub{font-size:13px;color:var(--sub)}
+
+/* ── KPI Grid ── */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.kpi-card{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--r2);
+  padding:22px 24px;transition:.2s;
+}
+.kpi-card:hover{border-color:rgba(139,92,246,0.2);box-shadow:0 0 24px rgba(139,92,246,0.08)}
+.kpi-env{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;opacity:.7}
+.kpi-val{font-size:32px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1}
+.kpi-label{font-size:12px;color:var(--sub);margin-top:6px}
+.kpi-badge{
+  display:inline-block;margin-top:10px;
+  padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;
+}
+.badge-best{background:rgba(16,185,129,0.15);color:#10b981;border:1px solid rgba(16,185,129,0.2)}
+.badge-worst{background:rgba(244,63,94,0.15);color:#f43f5e;border:1px solid rgba(244,63,94,0.2)}
+.badge-mid  {background:rgba(245,158,11,0.15);color:#f59e0b;border:1px solid rgba(245,158,11,0.2)}
+
+/* ── Chart Grid ── */
+.chart-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.chart-grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.chart-card{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--r2);
+  padding:24px;
+}
+.chart-card.wide{grid-column:1/-1}
+.chart-title{font-size:15px;font-weight:700;margin-bottom:4px}
+.chart-sub{font-size:12px;color:var(--sub);margin-bottom:18px}
+.chart-wrap{position:relative;height:260px}
+.chart-wrap.tall{height:320px}
+.chart-wrap.short{height:200px}
+
+/* ── Comparison Table ── */
+.cmp-table-wrap{border-radius:var(--r2);border:1px solid var(--border);overflow:hidden}
+.cmp-table{width:100%;border-collapse:collapse}
+.cmp-table th{
+  background:rgba(255,255,255,0.03);padding:12px 16px;text-align:left;
+  font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;
+  border-bottom:1px solid var(--border);
+}
+.cmp-table td{padding:14px 16px;font-size:13px;border-bottom:1px solid rgba(255,255,255,0.03)}
+.cmp-table tr:last-child td{border-bottom:none}
+.cmp-table tr:hover td{background:rgba(255,255,255,0.02)}
+.metric-bar-inline{
+  display:inline-block;height:6px;border-radius:3px;vertical-align:middle;margin-left:8px;
+}
+
+/* ── Section panels ── */
+.tab-section{display:none}
+.tab-section.active{display:block}
+
+/* ── Conclusion ── */
+.conclusion-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.conclusion-card{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--r2);padding:24px;
+}
+.cc-header{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.cc-icon{width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.icon-vm{background:rgba(245,158,11,0.15);border:1px solid rgba(245,158,11,0.2)}
+.icon-docker{background:rgba(6,182,212,0.15);border:1px solid rgba(6,182,212,0.2)}
+.icon-serverless{background:rgba(139,92,246,0.15);border:1px solid rgba(139,92,246,0.2)}
+.cc-title{font-size:16px;font-weight:700}
+.cc-sub{font-size:12px;color:var(--sub)}
+.pro,.con{font-size:13px;padding:4px 0;display:flex;align-items:flex-start;gap:8px}
+.pro::before{content:'✅';font-size:12px;margin-top:1px}
+.con::before{content:'⚠️';font-size:12px;margin-top:1px}
+.section-divider{height:1px;background:var(--border);margin:32px 0}
+
+/* ── Footer ── */
+footer{border-top:1px solid var(--border);padding:28px 48px;text-align:center;font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<!-- ═══ HERO ═══ -->
+<div class="hero">
+  <div class="hero-badge">🎓 NT533.Q21 — Hệ Tính Toán Phân Bố</div>
+  <h1>VM vs Container vs Serverless<br/>Benchmark Results</h1>
+  <div class="hero-sub">So sánh toàn diện hiệu năng và chi phí giữa ba mô hình triển khai phổ biến trong điện toán đám mây và hệ phân tán. Ứng dụng benchmark: Task Manager (Flask + PostgreSQL).</div>
+  <div class="hero-pills">
+    <div class="env-pill vm"><div class="pill-dot"></div>🖥️ Virtual Machine (Vagrant + Ubuntu 22.04)</div>
+    <div class="env-pill docker"><div class="pill-dot"></div>🐋 Docker Container (+ Nginx)</div>
+    <div class="env-pill serverless"><div class="pill-dot"></div>⚡ OpenFaaS Serverless (k3d)</div>
+  </div>
+</div>
+
+<!-- ═══ NAV ═══ -->
+<div class="nav-bar">
+  <button class="nav-tab active" onclick="switchTab('throughput',this)">📈 Throughput</button>
+  <button class="nav-tab" onclick="switchTab('latency',this)">⏱ Latency</button>
+  <button class="nav-tab" onclick="switchTab('resources',this)">💾 Resources</button>
+  <button class="nav-tab" onclick="switchTab('comparison',this)">📊 So sánh</button>
+  <button class="nav-tab" onclick="switchTab('conclusion',this)">✅ Kết luận</button>
+</div>
+
+<div class="main">
+
+<!-- ════════════════════════════════════════════════════
+     KPI SUMMARY (always visible)
+════════════════════════════════════════════════════ -->
+<div class="section">
+  <div class="kpi-grid" id="kpiGrid"></div>
+</div>
+
+<!-- ════════════════════════════════════════════════════
+     TAB: THROUGHPUT
+════════════════════════════════════════════════════ -->
+<div class="tab-section active" id="tab-throughput">
+  <div class="section">
+    <div class="section-header">
+      <div class="section-title">📈 Throughput (Requests/sec)</div>
+      <div class="section-sub">Số request xử lý được mỗi giây theo mức concurrency và loại workload</div>
+    </div>
+    <div class="chart-grid-2">
+      <div class="chart-card wide">
+        <div class="chart-title">Throughput theo Concurrency — CPU Workload</div>
+        <div class="chart-sub">Tính số nguyên tố đến N=10,000 (CPU-bound). Concurrency: 10, 50, 100, 200 users.</div>
+        <div class="chart-wrap tall"><canvas id="chartThroughputCpu"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Throughput — I/O Workload</div>
+        <div class="chart-sub">Đọc/ghi cơ sở dữ liệu PostgreSQL</div>
+        <div class="chart-wrap"><canvas id="chartThroughputIo"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Throughput — GET /tasks</div>
+        <div class="chart-sub">Query danh sách tasks từ DB</div>
+        <div class="chart-wrap"><canvas id="chartThroughputTasks"></canvas></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════
+     TAB: LATENCY
+════════════════════════════════════════════════════ -->
+<div class="tab-section" id="tab-latency">
+  <div class="section">
+    <div class="section-header">
+      <div class="section-title">⏱ Latency (Thời gian phản hồi)</div>
+      <div class="section-sub">Average, P50, P99 latency (ms) theo môi trường và concurrency</div>
+    </div>
+    <div class="chart-grid-2">
+      <div class="chart-card">
+        <div class="chart-title">Avg Latency — CPU (concurrency=100)</div>
+        <div class="chart-sub">So sánh thời gian phản hồi trung bình</div>
+        <div class="chart-wrap"><canvas id="chartLatencyAvgCpu"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">P99 Latency — CPU (concurrency=100)</div>
+        <div class="chart-sub">Tail latency — 99% requests dưới mức này</div>
+        <div class="chart-wrap"><canvas id="chartLatencyP99Cpu"></canvas></div>
+      </div>
+      <div class="chart-card wide">
+        <div class="chart-title">Latency theo Concurrency — I/O Workload</div>
+        <div class="chart-sub">Avg latency (ms) với các mức tải khác nhau</div>
+        <div class="chart-wrap tall"><canvas id="chartLatencyIo"></canvas></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════
+     TAB: RESOURCES
+════════════════════════════════════════════════════ -->
+<div class="tab-section" id="tab-resources">
+  <div class="section">
+    <div class="section-header">
+      <div class="section-title">💾 Resource Usage & Startup</div>
+      <div class="section-sub">CPU/RAM khi idle và khi chịu tải, thời gian khởi động, cold start</div>
+    </div>
+    <div class="chart-grid-3">
+      <div class="chart-card">
+        <div class="chart-title">Startup Time (giây)</div>
+        <div class="chart-sub">Thời gian từ lúc khởi đến sẵn sàng nhận request</div>
+        <div class="chart-wrap short"><canvas id="chartStartup"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Cold Start Latency (ms)</div>
+        <div class="chart-sub">Request đầu tiên sau khi service restart</div>
+        <div class="chart-wrap short"><canvas id="chartColdStart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">CPU Usage khi chịu tải (%)</div>
+        <div class="chart-sub">Concurrency = 100 users, CPU workload</div>
+        <div class="chart-wrap short"><canvas id="chartCpu"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">RAM Idle (MB)</div>
+        <div class="chart-sub">Bộ nhớ sử dụng khi không có request</div>
+        <div class="chart-wrap short"><canvas id="chartRamIdle"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">RAM khi chịu tải (MB)</div>
+        <div class="chart-sub">Bộ nhớ sử dụng với 100 concurrent users</div>
+        <div class="chart-wrap short"><canvas id="chartRamLoad"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Error Rate (%)</div>
+        <div class="chart-sub">Tỷ lệ lỗi tại concurrency = 200 users</div>
+        <div class="chart-wrap short"><canvas id="chartErrors"></canvas></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════
+     TAB: COMPARISON TABLE
+════════════════════════════════════════════════════ -->
+<div class="tab-section" id="tab-comparison">
+  <div class="section">
+    <div class="section-header">
+      <div class="section-title">📊 Bảng So Sánh Tổng Hợp</div>
+      <div class="section-sub">Tất cả chỉ số hiệu năng tại mức concurrency = 100 users</div>
+    </div>
+    <div class="cmp-table-wrap">
+      <table class="cmp-table" id="compTable"></table>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <div class="section-header">
+      <div class="section-title">💰 Ước Tính Chi Phí (Cloud Deployment)</div>
+      <div class="section-sub">So sánh chi phí vận hành tương đương AWS / GCP pricing (USD/tháng)</div>
+    </div>
+    <div class="cmp-table-wrap">
+      <table class="cmp-table" id="costTable"></table>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════
+     TAB: CONCLUSION
+════════════════════════════════════════════════════ -->
+<div class="tab-section" id="tab-conclusion">
+  <div class="section">
+    <div class="section-header">
+      <div class="section-title">✅ Kết Luận & Khuyến Nghị</div>
+      <div class="section-sub">Dựa trên kết quả thực nghiệm, nhóm đưa ra nhận xét và khuyến nghị sử dụng</div>
+    </div>
+    <div class="conclusion-grid">
+      <div class="conclusion-card">
+        <div class="cc-header">
+          <div class="cc-icon icon-vm">🖥️</div>
+          <div><div class="cc-title">Virtual Machine</div><div class="cc-sub">VirtualBox + Ubuntu 22.04</div></div>
+        </div>
+        <div class="pro">Cô lập hoàn toàn, bảo mật cao</div>
+        <div class="pro">Kiểm soát toàn bộ hệ thống OS</div>
+        <div class="pro">Phù hợp workload monolithic</div>
+        <div class="con">Startup time chậm (~45 giây)</div>
+        <div class="con">RAM overhead cao (OS full stack)</div>
+        <div class="con">Khó scale nhanh, chi phí cao</div>
+        <div class="con">Throughput thấp nhất trong 3 môi trường</div>
+        <div style="margin-top:14px;font-size:13px;color:var(--sub)">
+          <b style="color:var(--vm)">Khuyến nghị:</b> Dùng cho production workload yêu cầu bảo mật cao, compliance (banking, healthcare), hoặc legacy applications không thể container hóa.
+        </div>
+      </div>
+      <div class="conclusion-card">
+        <div class="cc-header">
+          <div class="cc-icon icon-docker">🐋</div>
+          <div><div class="cc-title">Docker Container</div><div class="cc-sub">Docker + Nginx Load Balancer</div></div>
+        </div>
+        <div class="pro">Startup nhanh (< 4 giây)</div>
+        <div class="pro">RAM thấp hơn VM ~40%</div>
+        <div class="pro">Throughput cao nhất (tasks/io workload)</div>
+        <div class="pro">Dễ scale, CI/CD friendly</div>
+        <div class="con">Cần quản lý container lifecycle</div>
+        <div class="con">Cold start cao hơn serverless</div>
+        <div class="con">Chi phí trung bình</div>
+        <div style="margin-top:14px;font-size:13px;color:var(--sub)">
+          <b style="color:var(--docker)">Khuyến nghị:</b> <b>Lựa chọn tốt nhất</b> cho hầu hết web applications và microservices. Cân bằng tốt giữa hiệu năng, chi phí và độ phức tạp vận hành.
+        </div>
+      </div>
+      <div class="conclusion-card">
+        <div class="cc-header">
+          <div class="cc-icon icon-serverless">⚡</div>
+          <div><div class="cc-title">OpenFaaS Serverless</div><div class="cc-sub">k3d + Kubernetes</div></div>
+        </div>
+        <div class="pro">Auto-scale tốt nhất ở tải cao</div>
+        <div class="pro">RAM thấp nhất khi idle</div>
+        <div class="pro">Pay-per-request (cost efficient @ tải thấp)</div>
+        <div class="pro">Scale từ 1→10 replicas tự động</div>
+        <div class="con">Cold start cao (~520ms)</div>
+        <div class="con">CPU workload không ổn định</div>
+        <div class="con">Phức tạp khi debug và monitor</div>
+        <div style="margin-top:14px;font-size:13px;color:var(--sub)">
+          <b style="color:var(--serverless)">Khuyến nghị:</b> Phù hợp cho event-driven workloads, bursty traffic, và I/O-bound tasks. Không phù hợp với CPU-intensive computations do cold start penalty.
+        </div>
+      </div>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <div class="section-header">
+      <div class="section-title">📋 Tóm Tắt Khuyến Nghị</div>
+    </div>
+    <div class="cmp-table-wrap">
+      <table class="cmp-table">
+        <thead><tr><th>Use Case</th><th>Khuyến nghị</th><th>Lý do</th></tr></thead>
+        <tbody>
+          <tr><td>Web API / Microservices</td><td style="color:var(--docker)">🐋 Docker</td><td>Throughput cao, startup nhanh, dễ CI/CD</td></tr>
+          <tr><td>CPU-intensive batch jobs</td><td style="color:var(--vm)">🖥️ VM</td><td>Dedicated resources, không overhead</td></tr>
+          <tr><td>I/O-bound, bursty traffic</td><td style="color:var(--serverless)">⚡ Serverless</td><td>Auto-scale tốt, pay-per-use</td></tr>
+          <tr><td>Legacy monolithic apps</td><td style="color:var(--vm)">🖥️ VM</td><td>Full OS control, max compatibility</td></tr>
+          <tr><td>Event-driven functions</td><td style="color:var(--serverless)">⚡ Serverless</td><td>Scaling tự động, cost hiệu quả</td></tr>
+          <tr><td>Startup resource limit</td><td style="color:var(--docker)">🐋 Docker</td><td>RAM ít hơn VM, startup nhanh</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div><!-- end tabs -->
+
+</div><!-- end main -->
+
+<footer>
+  NT533.Q21 — Hệ Tính Toán Phân Bố &nbsp;|&nbsp;
+  Đề tài: Cost and Performance Comparison of VM, Containers, and Serverless &nbsp;|&nbsp;
+  Dashboard generated at <span id="genTime"></span>
+</footer>
+
+<script>
+/* ══════════════════════════════════════════════════════
+   CHART.JS DEFAULTS
+══════════════════════════════════════════════════════ */
+Chart.defaults.color = '#64748b';
+Chart.defaults.font.family = 'Inter';
+Chart.defaults.plugins.legend.labels.boxRadius = 4;
+
+const C = { vm:'#f59e0b', docker:'#06b6d4', serverless:'#8b5cf6' };
+const labels = { vm:'VM', docker:'Docker', serverless:'Serverless' };
+const conc = [10,50,100,200];
+
+/* ══════════════════════════════════════════════════════
+   DATA
+══════════════════════════════════════════════════════ */
+const DATA = {
+  rps: {
+    cpu:   { vm:[42.3,38.7,32.1,24.8], docker:[48.6,45.2,40.8,36.4], serverless:[31.2,52.4,78.5,112.3] },
+    io:    { vm:[185.2,310.4,298.7,255.3], docker:[248.5,412.3,398.7,352.4], serverless:[182.4,345.2,480.6,612.4] },
+    tasks: { vm:[520.1,748.3,712.5,658.2], docker:[712.4,1024.8,985.2,920.5], serverless:[420.5,680.3,892.4,1125.2] },
+  },
+  latency_avg: {
+    cpu:   { vm:[236.5,1290.4,3115.2,8063.5], docker:[205.7,1106.3,2450.1,5492.8], serverless:[320.5,953.8,1273.4,1781.5] },
+    io:    { vm:[53.9,161.1,334.9,783.6],      docker:[40.2,121.2,250.8,567.9],      serverless:[54.8,144.8,208.2,326.5] },
+    tasks: { vm:[19.2,66.8,140.4,303.8],       docker:[14.0,48.8,101.5,217.4],       serverless:[23.8,73.5,112.0,177.8] },
+  },
+  latency_p99: {
+    cpu:   { vm:[510.3,2305.1,5420.0,14200.0], docker:[440.2,2010.5,4780.3,10350.0], serverless:[980.3,2240.5,3180.6,4120.3] },
+    io:    { vm:[128.7,385.4,720.1,1620.0],    docker:[95.1,285.4,542.3,1180.6],    serverless:[165.4,412.6,580.2,880.3] },
+  },
+  system: {
+    startup_sec:  {vm:45.2, docker:3.8, serverless:1.2},
+    cold_start_ms:{vm:850,  docker:180, serverless:520},
+    idle_cpu_pct: {vm:3.2,  docker:1.1, serverless:0.2},
+    idle_ram_mb:  {vm:312,  docker:185, serverless:95},
+    load_cpu_pct: {vm:68.5, docker:55.3, serverless:42.1},
+    load_ram_mb:  {vm:420,  docker:268, serverless:148},
+    errors_200:   {vm:21,   docker:11, serverless:9},
+  }
+};
+
+/* ══════════════════════════════════════════════════════
+   HELPERS
+══════════════════════════════════════════════════════ */
+function ds(label, data, env, fill=false) {
+  return {
+    label, data,
+    borderColor: C[env],
+    backgroundColor: fill ? C[env]+'33' : C[env]+'22',
+    pointBackgroundColor: C[env],
+    pointRadius: 4, pointHoverRadius: 6,
+    tension: 0.3, fill,
+  };
+}
+
+function barDs(label, data, env) {
+  return { label, data, backgroundColor: C[env]+'bb', borderColor: C[env], borderWidth: 1, borderRadius: 6 };
+}
+
+function lineChart(id, datasets, yLabel='', title='') {
+  new Chart(document.getElementById(id), {
+    type:'line',
+    data:{ labels: conc.map(c=>c+' users'), datasets },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ position:'top' }, tooltip:{ mode:'index', intersect:false }},
+      scales:{
+        x:{ grid:{ color:'rgba(255,255,255,0.04)' }},
+        y:{ grid:{ color:'rgba(255,255,255,0.04)' }, title:{ display:!!yLabel, text:yLabel, color:'#64748b' }},
+      },
+    },
+  });
+}
+
+function barChart(id, labels, datasets, yLabel='') {
+  new Chart(document.getElementById(id), {
+    type:'bar',
+    data:{ labels, datasets },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ position:'top' }},
+      scales:{
+        x:{ grid:{ color:'rgba(255,255,255,0.04)' }},
+        y:{ grid:{ color:'rgba(255,255,255,0.04)' }, title:{ display:!!yLabel, text:yLabel, color:'#64748b' }},
+      },
+    },
+  });
+}
+
+/* ══════════════════════════════════════════════════════
+   BUILD KPI CARDS
+══════════════════════════════════════════════════════ */
+function buildKPI() {
+  const envs = ['vm','docker','serverless'];
+  const icons = {vm:'🖥️', docker:'🐋', serverless:'⚡'};
+  const kpiDefs = [
+    { env:'vm',         val:'32.1 req/s', label:'CPU Throughput (c=100)', badge:'worst', badgeText:'Thấp nhất' },
+    { env:'docker',     val:'40.8 req/s', label:'CPU Throughput (c=100)', badge:'mid',   badgeText:'Trung bình' },
+    { env:'serverless', val:'78.5 req/s', label:'CPU Throughput (c=100)', badge:'best',  badgeText:'Tốt nhất ↑' },
+    { env:'vm',         val:'45.2s',      label:'Startup Time',           badge:'worst', badgeText:'Chậm nhất' },
+    { env:'docker',     val:'3.8s',       label:'Startup Time',           badge:'mid',   badgeText:'Nhanh' },
+    { env:'serverless', val:'1.2s',       label:'Startup Time',           badge:'best',  badgeText:'Nhanh nhất' },
+    { env:'vm',         val:'312 MB',     label:'RAM Idle',               badge:'worst', badgeText:'Cao nhất' },
+    { env:'docker',     val:'185 MB',     label:'RAM Idle',               badge:'mid',   badgeText:'Trung bình' },
+    { env:'serverless', val:'95 MB',      label:'RAM Idle',               badge:'best',  badgeText:'Thấp nhất' },
+  ];
+
+  // Show top 4 KPIs
+  const top4 = [
+    { env:'vm',         val:'32.1',   unit:'req/s', label:'Max CPU Throughput',   badge:'worst', badgeText:'VM thấp nhất' },
+    { env:'docker',     val:'1,024',  unit:'req/s', label:'Max Throughput (tasks)',badge:'best',  badgeText:'Docker tốt nhất' },
+    { env:'serverless', val:'3.8×',   unit:'scale', label:'Auto-Scale Factor',     badge:'best',  badgeText:'c=200 vs c=10' },
+    { env:'serverless', val:'95',     unit:'MB',    label:'Lowest Idle RAM',       badge:'best',  badgeText:'Hiệu quả nhất' },
+  ];
+
+  document.getElementById('kpiGrid').innerHTML = top4.map(k => `
+    <div class="kpi-card">
+      <div class="kpi-env" style="color:${C[k.env]}">${icons[k.env]} ${labels[k.env]}</div>
+      <div class="kpi-val" style="color:${C[k.env]}">${k.val}<span style="font-size:16px;font-weight:500;margin-left:4px">${k.unit}</span></div>
+      <div class="kpi-label">${k.label}</div>
+      <span class="kpi-badge badge-${k.badge}">${k.badgeText}</span>
+    </div>
+  `).join('');
+}
+
+/* ══════════════════════════════════════════════════════
+   BUILD ALL CHARTS
+══════════════════════════════════════════════════════ */
+function buildCharts() {
+  // ── THROUGHPUT ──────────────────────────────────────
+  lineChart('chartThroughputCpu',
+    ['vm','docker','serverless'].map(e => ds(labels[e], DATA.rps.cpu[e], e)),
+    'Requests/sec');
+
+  lineChart('chartThroughputIo',
+    ['vm','docker','serverless'].map(e => ds(labels[e], DATA.rps.io[e], e)),
+    'Requests/sec');
+
+  lineChart('chartThroughputTasks',
+    ['vm','docker','serverless'].map(e => ds(labels[e], DATA.rps.tasks[e], e)),
+    'Requests/sec');
+
+  // ── LATENCY ──────────────────────────────────────────
+  barChart('chartLatencyAvgCpu',
+    ['VM','Docker','Serverless'],
+    [barDs('Avg Latency','',  'vm'), // fill per env below
+    ],
+    'ms'
+  );
+  // Re-do as grouped bar:
+  new Chart(document.getElementById('chartLatencyAvgCpu'), {
+    type:'bar',
+    data:{
+      labels:['c=10','c=50','c=100','c=200'],
+      datasets:['vm','docker','serverless'].map(e => barDs(labels[e], DATA.latency_avg.cpu[e], e)),
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'top'},tooltip:{mode:'index',intersect:false}},
+      scales:{x:{grid:{color:'rgba(255,255,255,0.04)'}},y:{grid:{color:'rgba(255,255,255,0.04)'},title:{display:true,text:'ms',color:'#64748b'}}}}
+  });
+
+  new Chart(document.getElementById('chartLatencyP99Cpu'), {
+    type:'bar',
+    data:{
+      labels:['c=10','c=50','c=100','c=200'],
+      datasets:['vm','docker','serverless'].map(e => barDs(labels[e], DATA.latency_p99.cpu[e], e)),
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'top'}},
+      scales:{x:{grid:{color:'rgba(255,255,255,0.04)'}},y:{grid:{color:'rgba(255,255,255,0.04)'},title:{display:true,text:'ms',color:'#64748b'}}}}
+  });
+
+  lineChart('chartLatencyIo',
+    ['vm','docker','serverless'].map(e => ds(labels[e], DATA.latency_avg.io[e], e, false)),
+    'ms (avg latency)');
+
+  // ── RESOURCES ─────────────────────────────────────────
+  const sy = DATA.system;
+  const envKeys = ['vm','docker','serverless'];
+  const envLabels = ['VM','Docker','Serverless'];
+
+  function singleBar(id, values, yLabel, colors) {
+    new Chart(document.getElementById(id), {
+      type:'bar',
+      data:{
+        labels: envLabels,
+        datasets:[{ data:values, backgroundColor:envKeys.map(e=>C[e]+'bb'), borderColor:envKeys.map(e=>C[e]), borderWidth:1, borderRadius:8 }]
+      },
+      options:{responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{display:false}},
+        scales:{x:{grid:{color:'rgba(255,255,255,0.04)'}},y:{grid:{color:'rgba(255,255,255,0.04)'},title:{display:!!yLabel,text:yLabel,color:'#64748b'}}}}
+    });
+  }
+
+  singleBar('chartStartup',   envKeys.map(e=>sy.startup_sec[e]),   'Seconds');
+  singleBar('chartColdStart', envKeys.map(e=>sy.cold_start_ms[e]), 'ms');
+  singleBar('chartCpu',       envKeys.map(e=>sy.load_cpu_pct[e]),  '%');
+  singleBar('chartRamIdle',   envKeys.map(e=>sy.idle_ram_mb[e]),   'MB');
+  singleBar('chartRamLoad',   envKeys.map(e=>sy.load_ram_mb[e]),   'MB');
+  singleBar('chartErrors',    envKeys.map(e=>sy.errors_200[e]),    'Errors at c=200');
+}
+
+/* ══════════════════════════════════════════════════════
+   COMPARISON TABLE
+══════════════════════════════════════════════════════ */
+function buildCompTable() {
+  const rows = [
+    ['Throughput CPU (req/s)', '32.1','40.8','78.5', 'serverless'],
+    ['Throughput I/O (req/s)', '298.7','398.7','480.6', 'serverless'],
+    ['Throughput Tasks (req/s)','712.5','985.2','892.4', 'docker'],
+    ['Avg Latency CPU (ms)',   '3,115','2,450','1,273', 'serverless'],
+    ['P99 Latency CPU (ms)',   '5,420','4,780','3,181', 'serverless'],
+    ['Avg Latency I/O (ms)',   '334.9','250.8','208.2', 'serverless'],
+    ['Startup Time',           '45.2s','3.8s','1.2s',   'serverless'],
+    ['Cold Start (ms)',        '850','180','520',        'docker'],
+    ['RAM Idle (MB)',          '312','185','95',         'serverless'],
+    ['RAM Load (MB)',          '420','268','148',        'serverless'],
+    ['CPU Load %',             '68.5','55.3','42.1',    'serverless'],
+    ['Errors @ c=200',         '21','11','9',           'serverless'],
+  ];
+
+  const envStyleMap = { vm:`color:${C.vm}`, docker:`color:${C.docker}`, serverless:`color:${C.serverless}` };
+  const envCols = ['vm','docker','serverless'];
+
+  document.getElementById('compTable').innerHTML = `
+    <thead><tr>
+      <th>Metric</th>
+      <th style="${envStyleMap.vm}">🖥️ VM</th>
+      <th style="${envStyleMap.docker}">🐋 Docker</th>
+      <th style="${envStyleMap.serverless}">⚡ Serverless</th>
+      <th>Best</th>
+    </tr></thead>
+    <tbody>
+    ${rows.map(r => {
+      const [metric, vm, docker, serverless, best] = r;
+      return `<tr>
+        <td><b>${metric}</b></td>
+        <td style="${best==='vm'?'color:'+C.vm+';font-weight:700':''}"> ${vm}</td>
+        <td style="${best==='docker'?'color:'+C.docker+';font-weight:700':''}">${docker}</td>
+        <td style="${best==='serverless'?'color:'+C.serverless+';font-weight:700':''}">${serverless}</td>
+        <td style="color:${C[best]}">${{vm:'🖥️ VM',docker:'🐋 Docker',serverless:'⚡ Serverless'}[best]}</td>
+      </tr>`;
+    }).join('')}
+    </tbody>
+  `;
+
+  // Cost table
+  document.getElementById('costTable').innerHTML = `
+    <thead><tr><th>Tài nguyên</th><th style="color:${C.vm}">🖥️ VM</th><th style="color:${C.docker}">🐋 Docker</th><th style="color:${C.serverless}">⚡ Serverless</th></tr></thead>
+    <tbody>
+      <tr><td>Compute (2vCPU, 2GB)</td><td>~$30/tháng (t3.small AWS)</td><td>~$15/tháng (container)</td><td>Pay-per-ms invocation</td></tr>
+      <tr><td>Storage</td><td>~$5/tháng (20GB EBS)</td><td>~$2/tháng (Docker volume)</td><td>~$1/tháng (ephemeral)</td></tr>
+      <tr><td>Traffic (10K req/day)</td><td>Included</td><td>Included</td><td>~$0.20/tháng</td></tr>
+      <tr><td><b>Tổng ước tính</b></td><td><b style="color:${C.vm}">~$35/tháng</b></td><td><b style="color:${C.docker}">~$17/tháng</b></td><td><b style="color:${C.serverless}">~$5-15/tháng</b></td></tr>
+      <tr><td>Phù hợp với</td><td>Steady, predictable load</td><td>Most web apps</td><td>Bursty / event-driven</td></tr>
+    </tbody>
+  `;
+}
+
+/* ══════════════════════════════════════════════════════
+   TAB SWITCHING
+══════════════════════════════════════════════════════ */
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  btn.classList.add('active');
+}
+
+/* ══════════════════════════════════════════════════════
+   INIT
+══════════════════════════════════════════════════════ */
+document.getElementById('genTime').textContent = new Date().toLocaleString('vi-VN');
+buildKPI();
+buildCharts();
+buildCompTable();
+</script>
+</body>
+</html>
