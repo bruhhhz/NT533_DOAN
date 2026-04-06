@@ -1,0 +1,14 @@
+Running 30s test @ http://localhost:9000/benchmark/cpu
+  4 threads and 50 connections
+  Thread Stats   Avg      Stdev     Max   +/- Stdev
+    Latency   679.22ms  402.88ms   2.00s    64.93%
+    Req/Sec    19.46     11.64    70.00     81.40%
+  Latency Distribution
+     50%  622.07ms
+     75%  914.13ms
+     90%    1.21s 
+     99%    1.70s 
+  2124 requests in 30.04s, 509.26KB read
+Requests/sec:     70.72
+Transfer/sec:     16.96KB
+---ENV:docker ENDPOINT:cpu CONNS:50---

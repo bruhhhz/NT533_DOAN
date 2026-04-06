@@ -1,0 +1,16 @@
+Running 30s test @ http://127.0.0.1:31112/function/benchmark/benchmark/cpu
+  4 threads and 200 connections
+  Thread Stats   Avg      Stdev     Max   +/- Stdev
+    Latency   577.66ms  560.55ms   1.88s    81.54%
+    Req/Sec    11.24      8.43    50.00     68.99%
+  Latency Distribution
+     50%  371.25ms
+     75%  919.34ms
+     90%    1.56s 
+     99%    1.87s 
+  1105 requests in 30.04s, 409.87KB read
+  Socket errors: connect 0, read 0, write 0, timeout 975
+  Non-2xx or 3xx responses: 8
+Requests/sec:     36.79
+Transfer/sec:     13.65KB
+---ENV:serverless ENDPOINT:cpu CONNS:200---

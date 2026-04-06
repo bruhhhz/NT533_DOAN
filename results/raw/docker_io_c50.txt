@@ -1,0 +1,15 @@
+Running 30s test @ http://localhost:9000/benchmark/io
+  4 threads and 50 connections
+  Thread Stats   Avg      Stdev     Max   +/- Stdev
+    Latency     1.05s   528.86ms   2.00s    49.84%
+    Req/Sec     6.38      4.95    30.00     81.01%
+  Latency Distribution
+     50%  993.84ms
+     75%    1.51s 
+     90%    1.80s 
+     99%    2.00s 
+  528 requests in 30.07s, 120.08KB read
+  Socket errors: connect 0, read 0, write 0, timeout 207
+Requests/sec:     17.56
+Transfer/sec:      3.99KB
+---ENV:docker ENDPOINT:io CONNS:50---

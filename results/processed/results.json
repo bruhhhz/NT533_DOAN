@@ -1,0 +1,430 @@
+{
+  "generated_at": "2026-04-06T17:10:57.906368",
+  "is_demo": false,
+  "benchmark_data": [
+    {
+      "env": "docker",
+      "endpoint": "cpu",
+      "concurrency": 10,
+      "rps": 76.09,
+      "latency_avg": 105.86,
+      "latency_p50": 98.25,
+      "latency_p99": 283.49,
+      "total_requests": 2285,
+      "errors": 0
+    },
+    {
+      "env": "docker",
+      "endpoint": "cpu",
+      "concurrency": 100,
+      "rps": 54.68,
+      "latency_avg": 1290.0,
+      "latency_p50": 1.31,
+      "latency_p99": 2.0,
+      "total_requests": 1643,
+      "errors": 0
+    },
+    {
+      "env": "docker",
+      "endpoint": "cpu",
+      "concurrency": 200,
+      "rps": 54.94,
+      "latency_avg": 1080.0,
+      "latency_p50": 1.1,
+      "latency_p99": 2.0,
+      "total_requests": 1652,
+      "errors": 0
+    },
+    {
+      "env": "docker",
+      "endpoint": "cpu",
+      "concurrency": 50,
+      "rps": 70.72,
+      "latency_avg": 679.22,
+      "latency_p50": 622.07,
+      "latency_p99": 1.7,
+      "total_requests": 2124,
+      "errors": 0
+    },
+    {
+      "env": "docker",
+      "endpoint": "io",
+      "concurrency": 10,
+      "rps": 15.86,
+      "latency_avg": 501.87,
+      "latency_p50": 487.25,
+      "latency_p99": 1.04,
+      "total_requests": 477,
+      "errors": 0
+    },
+    {
+      "env": "docker",
+      "endpoint": "io",
+      "concurrency": 100,
+      "rps": 15.27,
+      "latency_avg": 1270.0,
+      "latency_p50": 1.39,
+      "latency_p99": 1.99,
+      "total_requests": 459,
+      "errors": 0
+    },
+    {
+      "env": "docker",
+      "endpoint": "io",
+      "concurrency": 200,
+      "rps": 14.32,
+      "latency_avg": 1190.0,
+      "latency_p50": 1.21,
+      "latency_p99": 1.81,
+      "total_requests": 431,
+      "errors": 0
+    },
+    {
+      "env": "docker",
+      "endpoint": "io",
+      "concurrency": 50,
+      "rps": 17.56,
+      "latency_avg": 1050.0,
+      "latency_p50": 993.84,
+      "latency_p99": 2.0,
+      "total_requests": 528,
+      "errors": 0
+    },
+    {
+      "env": "docker",
+      "endpoint": "tasks",
+      "concurrency": 10,
+      "rps": 46.58,
+      "latency_avg": 125.11,
+      "latency_p50": 107.77,
+      "latency_p99": 279.01,
+      "total_requests": 1401,
+      "errors": 0
+    },
+    {
+      "env": "docker",
+      "endpoint": "tasks",
+      "concurrency": 100,
+      "rps": 63.21,
+      "latency_avg": 1040.0,
+      "latency_p50": 1.1,
+      "latency_p99": 1.99,
+      "total_requests": 1900,
+      "errors": 0
+    },
+    {
+      "env": "docker",
+      "endpoint": "tasks",
+      "concurrency": 200,
+      "rps": 61.97,
+      "latency_avg": 1330.0,
+      "latency_p50": 1.4,
+      "latency_p99": 2.0,
+      "total_requests": 1864,
+      "errors": 0
+    },
+    {
+      "env": "docker",
+      "endpoint": "tasks",
+      "concurrency": 50,
+      "rps": 64.05,
+      "latency_avg": 735.66,
+      "latency_p50": 598.59,
+      "latency_p99": 1.99,
+      "total_requests": 1926,
+      "errors": 0
+    },
+    {
+      "env": "serverless",
+      "endpoint": "cpu",
+      "concurrency": 10,
+      "rps": 12.98,
+      "latency_avg": 611.24,
+      "latency_p50": 597.62,
+      "latency_p99": 1.0,
+      "total_requests": 390,
+      "errors": 9
+    },
+    {
+      "env": "serverless",
+      "endpoint": "cpu",
+      "concurrency": 100,
+      "rps": 22.02,
+      "latency_avg": 424.3,
+      "latency_p50": 202.37,
+      "latency_p99": 1.91,
+      "total_requests": 663,
+      "errors": 15
+    },
+    {
+      "env": "serverless",
+      "endpoint": "cpu",
+      "concurrency": 200,
+      "rps": 36.79,
+      "latency_avg": 577.66,
+      "latency_p50": 371.25,
+      "latency_p99": 1.87,
+      "total_requests": 1105,
+      "errors": 8
+    },
+    {
+      "env": "serverless",
+      "endpoint": "cpu",
+      "concurrency": 50,
+      "rps": 15.4,
+      "latency_avg": 266.93,
+      "latency_p50": 135.07,
+      "latency_p99": 1.92,
+      "total_requests": 463,
+      "errors": 10
+    },
+    {
+      "env": "serverless",
+      "endpoint": "io",
+      "concurrency": 10,
+      "rps": 48.88,
+      "latency_avg": 155.18,
+      "latency_p50": 68.69,
+      "latency_p99": 691.7,
+      "total_requests": 1469,
+      "errors": 15
+    },
+    {
+      "env": "serverless",
+      "endpoint": "io",
+      "concurrency": 100,
+      "rps": 34.16,
+      "latency_avg": 844.28,
+      "latency_p50": 916.75,
+      "latency_p99": 1.87,
+      "total_requests": 1028,
+      "errors": 10
+    },
+    {
+      "env": "serverless",
+      "endpoint": "io",
+      "concurrency": 200,
+      "rps": 21.2,
+      "latency_avg": 1100.0,
+      "latency_p50": 1.14,
+      "latency_p99": 1.96,
+      "total_requests": 637,
+      "errors": 145
+    },
+    {
+      "env": "serverless",
+      "endpoint": "io",
+      "concurrency": 50,
+      "rps": 17.88,
+      "latency_avg": 273.8,
+      "latency_p50": 53.0,
+      "latency_p99": 1.94,
+      "total_requests": 537,
+      "errors": 7
+    },
+    {
+      "env": "serverless",
+      "endpoint": "tasks",
+      "concurrency": 10,
+      "rps": 19.29,
+      "latency_avg": 175.83,
+      "latency_p50": 69.88,
+      "latency_p99": 596.74,
+      "total_requests": 810,
+      "errors": 6
+    },
+    {
+      "env": "serverless",
+      "endpoint": "tasks",
+      "concurrency": 100,
+      "rps": 15.92,
+      "latency_avg": 1040.0,
+      "latency_p50": 932.89,
+      "latency_p99": 1.83,
+      "total_requests": 479,
+      "errors": 11
+    },
+    {
+      "env": "serverless",
+      "endpoint": "tasks",
+      "concurrency": 200,
+      "rps": 25.99,
+      "latency_avg": 37.68,
+      "latency_p50": 30.35,
+      "latency_p99": 208.59,
+      "total_requests": 782,
+      "errors": 21
+    },
+    {
+      "env": "serverless",
+      "endpoint": "tasks",
+      "concurrency": 50,
+      "rps": 17.21,
+      "latency_avg": 635.52,
+      "latency_p50": 298.52,
+      "latency_p99": 1.99,
+      "total_requests": 518,
+      "errors": 5
+    },
+    {
+      "env": "vm",
+      "endpoint": "cpu",
+      "concurrency": 10,
+      "rps": 105.73,
+      "latency_avg": 75.8,
+      "latency_p50": 73.9,
+      "latency_p99": 161.21,
+      "total_requests": 3182,
+      "errors": 0
+    },
+    {
+      "env": "vm",
+      "endpoint": "cpu",
+      "concurrency": 100,
+      "rps": 103.33,
+      "latency_avg": 950.74,
+      "latency_p50": 1.0,
+      "latency_p99": 1.39,
+      "total_requests": 3110,
+      "errors": 0
+    },
+    {
+      "env": "vm",
+      "endpoint": "cpu",
+      "concurrency": 200,
+      "rps": 100.44,
+      "latency_avg": 1460.0,
+      "latency_p50": 1.43,
+      "latency_p99": 1.99,
+      "total_requests": 3023,
+      "errors": 0
+    },
+    {
+      "env": "vm",
+      "endpoint": "cpu",
+      "concurrency": 50,
+      "rps": 106.65,
+      "latency_avg": 486.27,
+      "latency_p50": 393.07,
+      "latency_p99": 1.36,
+      "total_requests": 3202,
+      "errors": 0
+    },
+    {
+      "env": "vm",
+      "endpoint": "io",
+      "concurrency": 10,
+      "rps": 16.58,
+      "latency_avg": 479.72,
+      "latency_p50": 458.03,
+      "latency_p99": 1.15,
+      "total_requests": 498,
+      "errors": 0
+    },
+    {
+      "env": "vm",
+      "endpoint": "io",
+      "concurrency": 100,
+      "rps": 26.35,
+      "latency_avg": 1200.0,
+      "latency_p50": 1.24,
+      "latency_p99": 2.0,
+      "total_requests": 793,
+      "errors": 0
+    },
+    {
+      "env": "vm",
+      "endpoint": "io",
+      "concurrency": 200,
+      "rps": 22.63,
+      "latency_avg": 1420.0,
+      "latency_p50": 1.41,
+      "latency_p99": 1.9,
+      "total_requests": 681,
+      "errors": 0
+    },
+    {
+      "env": "vm",
+      "endpoint": "io",
+      "concurrency": 50,
+      "rps": 25.5,
+      "latency_avg": 1040.0,
+      "latency_p50": 1.15,
+      "latency_p99": 1.96,
+      "total_requests": 767,
+      "errors": 0
+    },
+    {
+      "env": "vm",
+      "endpoint": "tasks",
+      "concurrency": 10,
+      "rps": 76.05,
+      "latency_avg": 90.63,
+      "latency_p50": 98.58,
+      "latency_p99": 290.18,
+      "total_requests": 2288,
+      "errors": 0
+    },
+    {
+      "env": "vm",
+      "endpoint": "tasks",
+      "concurrency": 100,
+      "rps": 87.04,
+      "latency_avg": 1120.0,
+      "latency_p50": 1.14,
+      "latency_p99": 1.48,
+      "total_requests": 2615,
+      "errors": 0
+    },
+    {
+      "env": "vm",
+      "endpoint": "tasks",
+      "concurrency": 200,
+      "rps": 84.72,
+      "latency_avg": 1510.0,
+      "latency_p50": 1.68,
+      "latency_p99": 2.0,
+      "total_requests": 2550,
+      "errors": 0
+    },
+    {
+      "env": "vm",
+      "endpoint": "tasks",
+      "concurrency": 50,
+      "rps": 80.83,
+      "latency_avg": 650.35,
+      "latency_p50": 481.8,
+      "latency_p99": 1.82,
+      "total_requests": 2430,
+      "errors": 0
+    }
+  ],
+  "system_metrics": {
+    "vm": {
+      "startup_sec": 45.2,
+      "idle_cpu_pct": 3.2,
+      "idle_ram_mb": 312,
+      "load_cpu_pct": 68.5,
+      "load_ram_mb": 420
+    },
+    "docker": {
+      "startup_sec": 3.8,
+      "idle_cpu_pct": 1.1,
+      "idle_ram_mb": 185,
+      "load_cpu_pct": 55.3,
+      "load_ram_mb": 268
+    },
+    "serverless": {
+      "startup_sec": 1.2,
+      "idle_cpu_pct": 0.2,
+      "idle_ram_mb": 95,
+      "load_cpu_pct": 42.1,
+      "load_ram_mb": 148
+    }
+  },
+  "cold_start_ms": {
+    "vm": 850,
+    "docker": 180,
+    "serverless": 520
+  }
+}

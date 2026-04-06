@@ -49,7 +49,7 @@ echo "[4/7] Setting up Python virtual environment..."
 APP_DIR="/opt/benchmark-app"
 VENV_DIR="/opt/benchmark-venv"
 
-python3 -m venv $VENV_DIR
+python3.11 -m venv $VENV_DIR
 source $VENV_DIR/bin/activate
 pip install --upgrade pip -q
 pip install -r $APP_DIR/requirements.txt -q

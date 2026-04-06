@@ -10,8 +10,8 @@ mkdir -p "$RESULTS_DIR"
 
 # ── Endpoints ─────────────────────────────────────────
 VM_URL="http://localhost:5000"
-DOCKER_URL="http://localhost:8080"
-SERVERLESS_URL="http://localhost:8081/function/benchmark"
+DOCKER_URL="http://localhost:9000"
+SERVERLESS_URL="http://127.0.0.1:31112/function/benchmark"
 
 # ── Test configs ──────────────────────────────────────
 DURATION="30s"

@@ -10,6 +10,7 @@ Vagrant.configure("2") do |config|
 
   config.vm.box = "ubuntu/jammy64"
   config.vm.hostname = "benchmark-vm"
+  config.vm.boot_timeout = 600
 
   # ── Network ──────────────────────────────────────────
   # Port forward: localhost:5000 → VM:5000 (Flask)
@@ -24,7 +25,7 @@ Vagrant.configure("2") do |config|
     vb.name   = "NT533-Benchmark-VM"
     vb.memory = 2048   # 2 GB RAM
     vb.cpus   = 2      # 2 vCPUs
-    vb.gui    = false
+    vb.gui    = true
 
     # Optimize VirtualBox performance
     vb.customize ["modifyvm", :id, "--natdnshostresolver1", "on"]
@@ -32,10 +33,10 @@ Vagrant.configure("2") do |config|
     vb.customize ["modifyvm", :id, "--ioapic", "on"]
   end
 
-  # ── Shared Folder: sync benchmark-app vào VM ─────────
-  config.vm.synced_folder "../benchmark-app", "/opt/benchmark-app",
-    owner: "vagrant", group: "vagrant",
-    mount_options: ["dmode=755", "fmode=644"]
+  # ── Upload mã nguồn (Fix lỗi đường dẫn Tiếng Việt) ───
+  config.vm.synced_folder "../benchmark-app", "/opt/benchmark-app", disabled: true
+  config.vm.provision "file", source: "../benchmark-app", destination: "/tmp/benchmark-app"
+  config.vm.provision "shell", inline: "rm -rf /opt/benchmark-app && cp -r /tmp/benchmark-app /opt/benchmark-app && chown -R vagrant:vagrant /opt/benchmark-app", privileged: true
 
   # ── Provision ────────────────────────────────────────
   config.vm.provision "shell", path: "provision.sh", privileged: true

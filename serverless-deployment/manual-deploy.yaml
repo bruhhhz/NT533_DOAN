@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: benchmark
+  namespace: openfaas-fn
+  labels:
+    faas_function: benchmark
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      faas_function: benchmark
+  template:
+    metadata:
+      labels:
+        faas_function: benchmark
+      annotations:
+        prometheus.io.scrape: "true"
+    spec:
+      containers:
+      - name: benchmark
+        image: benchmark-fn:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8080
+        env:
+        - name: DB_HOST
+          value: "postgres.openfaas-fn.svc.cluster.local"
+        - name: DB_PORT
+          value: "5432"
+        - name: DB_USER
+          value: "postgres"
+        - name: DB_PASS
+          value: "postgres123"
+        - name: DB_NAME
+          value: "benchmark_db"
+        - name: ENV_NAME
+          value: "serverless"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: benchmark
+  namespace: openfaas-fn
+  labels:
+    faas_function: benchmark
+spec:
+  ports:
+  - port: 8080
+    targetPort: 8080
+  selector:
+    faas_function: benchmark

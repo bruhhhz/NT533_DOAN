@@ -1,0 +1,15 @@
+Running 30s test @ http://localhost:9000/api/tasks
+  4 threads and 10 connections
+  Thread Stats   Avg      Stdev     Max   +/- Stdev
+    Latency   125.11ms   53.47ms 299.16ms   65.37%
+    Req/Sec    16.09      7.30    50.00     90.22%
+  Latency Distribution
+     50%  107.77ms
+     75%  180.03ms
+     90%  194.21ms
+     99%  279.01ms
+  1401 requests in 30.08s, 2.03MB read
+  Socket errors: connect 0, read 0, write 0, timeout 9
+Requests/sec:     46.58
+Transfer/sec:     69.06KB
+---ENV:docker ENDPOINT:tasks CONNS:10---

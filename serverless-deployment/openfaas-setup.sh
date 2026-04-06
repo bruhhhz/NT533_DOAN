@@ -97,10 +97,10 @@ helm upgrade --install openfaas openfaas/openfaas \
   --set basic_auth=true \
   --set serviceType=NodePort \
   --set gateway.nodePort=31112 \
-  --wait --timeout 5m
+  --wait --timeout 15m
 
 log "Waiting for OpenFaaS gateway..."
-kubectl rollout status deploy/gateway -n openfaas --timeout=5m
+kubectl rollout status deploy/gateway -n openfaas --timeout=15m
 
 # ── 5. Deploy PostgreSQL in cluster ───────────────────
 log "Deploying PostgreSQL in cluster..."
@@ -148,22 +148,25 @@ log "Waiting for PostgreSQL..."
 kubectl rollout status deploy/postgres -n openfaas-fn --timeout=3m
 
 # ── 6. Login faas-cli & Deploy function ───────────────
-GATEWAY="http://127.0.0.1:8081"
+GATEWAY="http://127.0.0.1:31112"
 log "Logging into faas-cli..."
 echo $OPENFAAS_PASSWORD | faas-cli login --gateway $GATEWAY --username admin --password-stdin
 
 log "Building & deploying benchmark function..."
 cd "$(dirname "$0")"
-faas-cli up --gateway $GATEWAY -f stack.yml
+export PATH=$PATH:$HOME/.arkade/bin
+faas-cli build -f stack.yml
+k3d image import benchmark-fn:latest -c nt533-openfaas
+kubectl apply -f manual-deploy.yaml
 
 # ── Done ──────────────────────────────────────────────
 echo ""
 echo "=================================================="
 log "OpenFaaS setup COMPLETE!"
 echo ""
-echo "  Gateway UI:      http://localhost:8081/ui/"
-echo "  Function URL:    http://localhost:8081/function/benchmark"
+echo "  Gateway UI:      http://127.0.0.1:31112/ui/"
+echo "  Function URL:    http://127.0.0.1:31112/function/benchmark"
 echo "  Admin password:  $OPENFAAS_PASSWORD"
 echo ""
-echo "  Test: curl http://localhost:8081/function/benchmark/health"
+echo "  Test: curl http://127.0.0.1:31112/function/benchmark/health"
 echo "=================================================="

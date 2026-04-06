@@ -1,0 +1,15 @@
+Running 30s test @ http://localhost:5000/benchmark/cpu
+  4 threads and 100 connections
+  Thread Stats   Avg      Stdev     Max   +/- Stdev
+    Latency   950.74ms  256.05ms   1.49s    61.64%
+    Req/Sec    26.37     11.86    60.00     59.88%
+  Latency Distribution
+     50%    1.00s 
+     75%    1.15s 
+     90%    1.25s 
+     99%    1.39s 
+  3110 requests in 30.10s, 722.03KB read
+  Socket errors: connect 0, read 0, write 218, timeout 0
+Requests/sec:    103.33
+Transfer/sec:     23.99KB
+---ENV:vm ENDPOINT:cpu CONNS:100---

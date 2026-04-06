@@ -1,0 +1,16 @@
+Running 30s test @ http://127.0.0.1:31112/function/benchmark/api/tasks
+  4 threads and 100 connections
+  Thread Stats   Avg      Stdev     Max   +/- Stdev
+    Latency     1.04s   529.04ms   1.83s    61.90%
+    Req/Sec     5.93      4.96    30.00     84.56%
+  Latency Distribution
+     50%  932.89ms
+     75%    1.44s 
+     90%    1.83s 
+     99%    1.83s 
+  479 requests in 30.09s, 164.86KB read
+  Socket errors: connect 0, read 0, write 0, timeout 458
+  Non-2xx or 3xx responses: 11
+Requests/sec:     15.92
+Transfer/sec:      5.48KB
+---ENV:serverless ENDPOINT:tasks CONNS:100---

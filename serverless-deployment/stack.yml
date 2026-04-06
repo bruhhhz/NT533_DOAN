@@ -15,10 +15,6 @@ functions:
       DB_PASS:  postgres123
       DB_NAME:  benchmark_db
       ENV_NAME: serverless
-    labels:
-      com.openfaas.scale.min: "1"
-      com.openfaas.scale.max: "10"
-      com.openfaas.scale.target: "5"
     annotations:
       prometheus.io.scrape: "true"
     limits:

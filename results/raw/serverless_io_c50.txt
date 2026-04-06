@@ -1,0 +1,16 @@
+Running 30s test @ http://127.0.0.1:31112/function/benchmark/benchmark/io
+  4 threads and 50 connections
+  Thread Stats   Avg      Stdev     Max   +/- Stdev
+    Latency   273.80ms  481.41ms   1.99s    86.03%
+    Req/Sec    11.23      9.74    40.00     73.68%
+  Latency Distribution
+     50%   53.00ms
+     75%  191.13ms
+     90%    1.03s 
+     99%    1.94s 
+  537 requests in 30.04s, 190.75KB read
+  Socket errors: connect 0, read 0, write 0, timeout 401
+  Non-2xx or 3xx responses: 7
+Requests/sec:     17.88
+Transfer/sec:      6.35KB
+---ENV:serverless ENDPOINT:io CONNS:50---

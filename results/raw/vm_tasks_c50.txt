@@ -1,0 +1,15 @@
+Running 30s test @ http://localhost:5000/api/tasks
+  4 threads and 50 connections
+  Thread Stats   Avg      Stdev     Max   +/- Stdev
+    Latency   650.35ms  533.23ms   1.98s    76.34%
+    Req/Sec    20.75      9.47    50.00     63.73%
+  Latency Distribution
+     50%  481.80ms
+     75%    1.01s 
+     90%    1.55s 
+     99%    1.82s 
+  2430 requests in 30.06s, 4.15MB read
+  Socket errors: connect 0, read 0, write 76, timeout 0
+Requests/sec:     80.83
+Transfer/sec:    141.35KB
+---ENV:vm ENDPOINT:tasks CONNS:50---
