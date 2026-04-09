@@ -1,13 +1,6 @@
-/* =============================================
-   NT533 Benchmark Dashboard
-   Light / Dark mode, soft colors
-============================================= */
-
-/* ── Reset & base ── */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
-  /* Light palette */
   --bg:          #f5f5f7;
   --surface:     #ffffff;
   --surface-2:   #f9f9fb;
@@ -18,7 +11,7 @@
   --text-2:      #55556a;
   --text-3:      #8888a0;
 
-  --accent:      #5b5fc7;       /* soft indigo */
+  --accent:      #5b5fc7;      
   --accent-bg:   #efeffd;
   --accent-dark: #4749a6;
 
@@ -77,7 +70,6 @@ body {
 ::-webkit-scrollbar { width: 5px; height: 5px; }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
 
-/* ── Top Nav ── */
 .topnav {
   position: sticky;
   top: 0;
@@ -112,7 +104,6 @@ body {
   white-space: nowrap;
 }
 
-/* ── Tab nav (center) ── */
 .tab-nav {
   display: flex;
   gap: 2px;
@@ -138,7 +129,6 @@ body {
 .tab-btn:hover { background: var(--border-soft); color: var(--text); }
 .tab-btn.active { background: var(--surface); color: var(--accent); box-shadow: var(--shadow); }
 
-/* ── Topnav right ── */
 .topnav-right { display: flex; align-items: center; gap: 16px; flex-shrink: 0; }
 
 .sys-stat {
@@ -168,23 +158,19 @@ body {
 }
 .theme-toggle:hover { background: var(--bg); color: var(--text); }
 
-/* ── Content ── */
 .content {
   max-width: 1100px;
   margin: 0 auto;
   padding: 32px 24px 60px;
 }
 
-/* ── Tab panels ── */
 .tab-panel { display: none; }
 .tab-panel.active { display: block; }
 
-/* ── Page header ── */
 .page-header { margin-bottom: 24px; }
 .page-title { font-size: 22px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
 .page-desc  { font-size: 14px; color: var(--text-2); }
 
-/* ── Grid layouts ── */
 .cards-3 {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -196,7 +182,6 @@ body {
   gap: 16px;
 }
 
-/* ── Card ── */
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -227,7 +212,6 @@ body {
   margin-bottom: 16px;
 }
 
-/* ── Field (slider) ── */
 .field { margin-bottom: 16px; }
 .field-row {
   display: flex;
@@ -259,7 +243,6 @@ code {
   font-family: monospace;
 }
 
-/* ── Buttons ── */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -293,7 +276,6 @@ code {
 .btn-run:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn-sm { padding: 6px 12px; font-size: 12px; }
 
-/* ── Result box ── */
 .result-box {
   margin-top: 12px;
   background: var(--surface-2);
@@ -314,7 +296,6 @@ code {
 .fast { color: var(--green) !important; }
 .slow { color: var(--red) !important; }
 
-/* ── Load Test config ── */
 .load-config {
   display: flex;
   gap: 16px;
@@ -340,7 +321,6 @@ code {
 }
 .config-field select:focus { border-color: var(--accent); }
 
-/* ── Progress ── */
 .progress-section { margin-bottom: 16px; }
 .progress-track {
   height: 6px;
@@ -359,7 +339,6 @@ code {
 }
 .progress-label { font-size: 12px; color: var(--text-3); }
 
-/* ── Load result ── */
 .load-result {
   background: var(--surface-2);
   border: 1px solid var(--border);
@@ -380,7 +359,6 @@ code {
 
 .load-info { margin-top: 8px; }
 
-/* ── Monitor ── */
 .meter-track {
   height: 8px;
   background: var(--bg);
@@ -399,7 +377,6 @@ code {
 .info-table td:last-child  { font-weight: 500; }
 .info-table tr:last-child td { border: none; }
 
-/* ── Logs ── */
 .log-toolbar {
   display: flex;
   align-items: center;
@@ -448,7 +425,6 @@ code {
 .d-mid  { color: var(--amber); font-weight: 600; }
 .d-slow { color: var(--red);   font-weight: 600; }
 
-/* ── Toast ── */
 .toast-stack {
   position: fixed;
   bottom: 20px; right: 20px;
@@ -477,7 +453,6 @@ code {
 
 .hidden { display: none !important; }
 
-/* ── Responsive ── */
 @media (max-width: 860px) {
   .cards-3 { grid-template-columns: 1fr; }
   .cards-2 { grid-template-columns: 1fr; }

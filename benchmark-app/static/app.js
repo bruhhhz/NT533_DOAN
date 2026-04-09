@@ -1,7 +1,3 @@
-/* =====================================================
-   NT533 BenchTask — app.js (no task manager)
-===================================================== */
-
 const state = {
   tab:       'benchmark',
   logFilter: 'all',
@@ -17,7 +13,6 @@ document.addEventListener('DOMContentLoaded', () => {
   startStatsPolling();
 });
 
-// ── Theme toggle ────────────────────────────────────
 function initTheme() {
   const btn  = document.getElementById('themeToggle');
   const icon = document.getElementById('themeIcon');
@@ -32,12 +27,10 @@ function initTheme() {
   function applyTheme(t) {
     document.documentElement.setAttribute('data-theme', t);
     localStorage.setItem('theme', t);
-    // moon for light (click to go dark), sun for dark (click to go light)
     icon.innerHTML = t === 'dark' ? '&#9788;' : '&#9790;';
   }
 }
 
-// ── Tab switching ────────────────────────────────────
 function initTabs() {
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -53,7 +46,7 @@ function initTabs() {
   });
 }
 
-// ── Benchmark ────────────────────────────────────────
+//Benchmark
 function initBenchmark() {
   const cpuSlider = document.getElementById('cpuN');
   cpuSlider.addEventListener('input', () => {
@@ -125,7 +118,7 @@ async function runBench(type) {
   }
 }
 
-// ── Load Test ────────────────────────────────────────
+//Load Test
 function initLoadTest() {
   document.getElementById('runLoad').addEventListener('click', runLoadTest);
 }
@@ -191,7 +184,7 @@ async function runLoadTest() {
   toast(`${rps} req/s, avg ${avg.toFixed(0)} ms`, 'ok');
 }
 
-// ── Stats polling ─────────────────────────────────────
+//Stats polling
 function startStatsPolling() {
   fetchStats();
   setInterval(fetchStats, 5000);
@@ -250,7 +243,7 @@ async function loadInfo() {
   } catch { /* silent */ }
 }
 
-// ── Logs ─────────────────────────────────────────────
+//Logs
 function initLogs() {
   document.querySelectorAll('.chip[data-logfilter]').forEach(chip => {
     chip.addEventListener('click', () => {
@@ -290,7 +283,7 @@ async function loadLogs() {
   }
 }
 
-// ── Helpers ───────────────────────────────────────────
+//Helpers
 function toast(msg, type = 'info') {
   const stack = document.getElementById('toastStack');
   const el    = document.createElement('div');
