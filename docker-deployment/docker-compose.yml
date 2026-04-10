@@ -1,0 +1,94 @@
+version: "3.9"
+
+# ═══════════════════════════════════════════════════════
+#  NT533 Benchmark App — Docker Compose
+#  Môi trường: Docker Container
+# ═══════════════════════════════════════════════════════
+
+networks:
+  benchmark-net:
+    driver: bridge
+
+volumes:
+  postgres-data:
+    driver: local
+
+services:
+
+  # ─────────────────────────────────────────────────────
+  #  PostgreSQL Database
+  # ─────────────────────────────────────────────────────
+  db:
+    image: postgres:15-alpine
+    container_name: benchmark-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER:     ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASS:-postgres123}
+      POSTGRES_DB:       ${DB_NAME:-benchmark_db}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - benchmark-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-benchmark_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
+
+  # ─────────────────────────────────────────────────────
+  #  Application (Flask + Gunicorn)
+  # ─────────────────────────────────────────────────────
+  app:
+    build:
+      context: ../benchmark-app
+      dockerfile: Dockerfile
+    container_name: benchmark-app
+    restart: unless-stopped
+    environment:
+      DB_HOST:    db
+      DB_PORT:    ${DB_PORT:-5432}
+      DB_USER:    ${DB_USER:-postgres}
+      DB_PASS:    ${DB_PASS:-postgres123}
+      DB_NAME:    ${DB_NAME:-benchmark_db}
+      ENV_NAME:   docker
+      # Flask init DB on startup
+      INIT_DB:    "true"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - benchmark-net
+    # Limit resources for fair benchmark comparison
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+    command: ["sh", "-c", "python -c 'from app import init_db; init_db()' && gunicorn --bind 0.0.0.0:5000 --workers 4 --threads 2 --timeout 120 --access-logfile - --error-logfile - app:app"]
+
+  # ─────────────────────────────────────────────────────
+  #  Nginx Reverse Proxy & Load Balancer
+  # ─────────────────────────────────────────────────────
+  nginx:
+    image: nginx:1.25-alpine
+    container_name: benchmark-nginx
+    restart: unless-stopped
+    ports:
+      - "9000:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - app
+    networks:
+      - benchmark-net
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 64M
