@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>NT533 - CPU Cost Analysis Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    
+    :root {
+      --bg: #0b0f19;
+      --bg-gradient: linear-gradient(135deg, #12192b 0%, #080b13 100%);
+      --surface: #141c2f;
+      --surface-border: rgba(255, 255, 255, 0.06);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #8b5cf6;
+      --vm: #f59e0b;
+      --docker: #06b6d4;
+      --serverless: #a855f7;
+      --cost: #ef4444;
+      --success: #10b981;
+      --radius: 16px;
+      --radius-sm: 8px;
+    }
+
+    body.light-mode {
+      --bg: #f8fafc;
+      --bg-gradient: linear-gradient(135deg, #ffffff 0%, #f1f5f9 100%);
+      --surface: #ffffff;
+      --surface-border: rgba(0, 0, 0, 0.08);
+      --text: #0f172a;
+      --muted: #64748b;
+    }
+
+    html { font-size: 16px; scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      transition: background 0.4s ease, color 0.4s ease;
+    }
+    
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-thumb { background: rgba(139, 92, 246, 0.4); border-radius: 4px; }
+
+    .hero {
+      background: var(--bg-gradient);
+      border-bottom: 1px solid var(--surface-border);
+      padding: 60px 48px 50px;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: ''; position: absolute; top: -150px; right: -50px;
+      width: 500px; height: 500px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(239,68,68,0.1) 0%, transparent 70%);
+    }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.2);
+      border-radius: 20px; padding: 6px 16px; font-size: 13px; font-weight: 600;
+      color: var(--cost); margin-bottom: 20px;
+    }
+    .hero h1 {
+      font-size: 40px; font-weight: 900; line-height: 1.2; margin-bottom: 12px;
+    }
+    .hero-sub {
+      font-size: 15px; color: var(--muted); max-width: 700px; line-height: 1.6;
+    }
+
+    .theme-toggle {
+      position: absolute; top: 24px; right: 48px; z-index: 100;
+      background: var(--surface); border: 1px solid var(--surface-border);
+      color: var(--text); padding: 10px 18px; border-radius: 24px;
+      font-size: 13px; font-weight: 600; cursor: pointer;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .theme-toggle:hover { border-color: var(--primary); }
+
+    .main { max-width: 1400px; margin: 0 auto; padding: 40px 48px 80px; }
+    .section { margin-bottom: 50px; animation: fadeIn 0.5s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    
+    .section-header { margin-bottom: 24px; }
+    .section-title { font-size: 22px; font-weight: 800; margin-bottom: 6px; }
+    .section-sub { font-size: 14px; color: var(--muted); }
+
+    /* Info Box */
+    .info-box {
+      background: rgba(239, 68, 68, 0.05); border: 1px solid rgba(239, 68, 68, 0.2);
+      border-radius: var(--radius); padding: 20px; margin-bottom: 30px;
+      line-height: 1.6; font-size: 14px; color: var(--text);
+    }
+    .info-box strong { color: var(--cost); }
+
+    /* Grid layouts */
+    .chart-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+    .chart-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    @media(max-width: 1200px) {
+      .chart-grid-2 { grid-template-columns: 1fr; }
+      .chart-grid-3 { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .chart-card {
+      background: var(--surface); border: 1px solid var(--surface-border);
+      border-radius: var(--radius); padding: 24px; transition: 0.3s;
+    }
+    .chart-card:hover { transform: translateY(-4px); border-color: var(--primary); }
+    .chart-card.wide { grid-column: 1 / -1; }
+    .chart-title { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+    .chart-sub { font-size: 12px; color: var(--muted); margin-bottom: 16px; }
+    .chart-wrap { position: relative; height: 300px; }
+    .chart-wrap.tall { height: 450px; }
+    .chart-wrap.short { height: 200px; }
+
+    /* Table Styles */
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%; border-collapse: collapse;
+      font-size: 13px;
+    }
+    th {
+      background: var(--surface-hover); padding: 14px 16px;
+      text-align: left; font-weight: 700; border-bottom: 1px solid var(--surface-border);
+    }
+    td {
+      padding: 12px 16px; border-bottom: 1px solid var(--surface-border);
+    }
+    tr:hover { background: var(--surface-hover); }
+
+    /* Cost metric badges */
+    .badge {
+      display: inline-block; padding: 4px 10px; border-radius: 12px;
+      font-size: 12px; font-weight: 600;
+    }
+    .badge-high { background: rgba(239, 68, 68, 0.1); color: var(--cost); }
+    .badge-med { background: rgba(245, 158, 11, 0.1); color: var(--vm); }
+    .badge-low { background: rgba(16, 185, 129, 0.1); color: var(--success); }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--surface-border); padding: 32px 48px;
+      text-align: center; font-size: 13px; color: var(--muted); font-weight: 500;
+    }
+
+    .formula-box {
+      background: rgba(139, 92, 246, 0.05); border: 1px dashed rgba(139, 92, 246, 0.3);
+      border-radius: var(--radius-sm); padding: 16px; margin: 20px 0;
+      font-family: 'Monaco', monospace; font-size: 13px; color: var(--primary);
+    }
+
+  </style>
+</head>
+<body>
+
+<button class="theme-toggle" onclick="toggleTheme()" id="themeBtn">Giao diện Sáng</button>
+
+<div class="hero">
+  <div class="hero-badge">💰 CPU TIME COST ANALYSIS</div>
+  <h1>Chi Phí CPU Time<br/>So Sánh 3 Môi Trường Triển Khai</h1>
+  <div class="hero-sub">
+    Phân tích chi tiết thời gian CPU thực tế tiêu tốn cho mỗi request, tổng chi phí CPU cho toàn bộ kỳ test,
+    và ước tính chi phí theo giờ/tháng dựa trên giá AWS/GCP.
+  </div>
+</div>
+
+<div class="main">
+
+<!-- ════════════════════════════════════════════════════
+     PHƯƠNG PHÁP TÍNH TOÁN
+════════════════════════════════════════════════════ -->
+<div class="section">
+  <div class="section-header">
+    <div class="section-title">📐 Phương Pháp Tính Toán Chi Phí CPU</div>
+    <div class="section-sub">Hiểu rõ cách tính toán để áp dụng vào thực tiễn</div>
+  </div>
+
+  <div class="info-box">
+    <strong>🔹 CPU Time per Request (ms):</strong><br/>
+    CPU Time = Latency_avg × (CPU Usage % / 100)<br/>
+    Ví dụ: Request mất 100ms, CPU dùng 80% → CPU time thực = 80ms<br/>
+    <br/>
+    <strong>🔹 Total CPU Time per Second (ms):</strong><br/>
+    CPU/sec = RPS × CPU_time_per_request<br/>
+    <br/>
+    <strong>🔹 Total CPU Time (60 second test):</strong><br/>
+    Total CPU = CPU/sec × 60<br/>
+    <br/>
+    <strong>🔹 CPU Core-Seconds (giả sử single-core):</strong><br/>
+    Core-Seconds = Total CPU / 1000
+  </div>
+
+  <div class="formula-box">
+    Công thức tổng hợp:<br/>
+    Total CPU Cost (ms) = RPS × Latency_avg (ms) × CPU% / 100 × Duration (60s)<br/>
+    = RPS × Latency_avg × CPU% × 0.6
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════
+     CPU TIME METRICS TABLE
+════════════════════════════════════════════════════ -->
+<div class="section">
+  <div class="section-header">
+    <div class="section-title">📊 Bảng Phân Tích Chi Phí CPU (Concurrency = 100)</div>
+    <div class="section-sub">Đo lường tại mốc tải chuẩn 100 concurrent users</div>
+  </div>
+
+  <div class="table-wrap">
+    <table id="costMetricsTable">
+      <thead>
+        <tr>
+          <th>Môi Trường</th>
+          <th>Endpoint</th>
+          <th>RPS<br/>(req/s)</th>
+          <th>Latency<br/>(ms)</th>
+          <th>CPU%<br/>Load</th>
+          <th>CPU/req<br/>(ms)</th>
+          <th>CPU/sec<br/>(ms)</th>
+          <th>Total 60s<br/>(ms)</th>
+          <th>Core-sec<br/>(s)</th>
+          <th>Chi Phí</th>
+        </tr>
+      </thead>
+      <tbody id="costTableBody">
+        <!-- Dữ liệu sẽ được render từ JSON -->
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════
+     COST COMPARISON CHARTS
+════════════════════════════════════════════════════ -->
+<div class="section">
+  <div class="section-header">
+    <div class="section-title">📈 Biểu Đồ So Sánh Chi Phí CPU</div>
+    <div class="section-sub">Hình dung sự khác biệt chi phí CPU giữa 3 môi trường</div>
+  </div>
+
+  <div class="chart-grid-2">
+    <div class="chart-card wide">
+      <div class="chart-title">CPU Time per Request - CPU Workload</div>
+      <div class="chart-sub">Thời gian CPU thực tế tiêu tốn cho mỗi request (ms)</div>
+      <div class="chart-wrap tall"><canvas id="chartCpuPerReq"></canvas></div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">Total CPU Time (60s) - CPU Workload</div>
+      <div class="chart-sub">Tổng CPU milliseconds cho toàn bộ test (đơn vị: 1000 ms)</div>
+      <div class="chart-wrap"><canvas id="chartCpuTotal"></canvas></div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">CPU Core-Seconds - I/O Workload</div>
+      <div class="chart-sub">Tương đương CPU cores × seconds</div>
+      <div class="chart-wrap"><canvas id="chartCoreSeconds"></canvas></div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">Request per CPU Second - Efficiency</div>
+      <div class="chart-sub">Càng cao = càng tối ưu (RPS / CPU_usage_factor)</div>
+      <div class="chart-wrap"><canvas id="chartReqPerCpuSec"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════
+     HOURLY & MONTHLY COST ESTIMATION
+════════════════════════════════════════════════════ -->
+<div class="section">
+  <div class="section-header">
+    <div class="section-title">💵 Ước Tính Chi Phí Hàng Giờ & Hàng Tháng</div>
+    <div class="section-sub">Dựa trên giá AWS EC2 / GCP Compute Engine (2024)</div>
+  </div>
+
+  <div class="info-box">
+    <strong>Giả định:</strong>
+    <ul style="margin-left: 20px; margin-top: 8px;">
+      <li>VM: t2.medium (1 vCPU, 0.5GB → ~$0.0464/hour)</li>
+      <li>Docker: 2x t2.small (0.5 vCPU each, ~$0.023/hour each)</li>
+      <li>Serverless: AWS Lambda (0.0000166667 USD per GB-second, giả sử 256MB)</li>
+    </ul>
+  </div>
+
+  <div class="table-wrap">
+    <table id="costEstTable">
+      <thead>
+        <tr>
+          <th>Môi Trường</th>
+          <th>Cơ Sở Hạ Tầng</th>
+          <th>Chi Phí/Giờ<br/>(USD)</th>
+          <th>Chi Phí/Tháng<br/>(USD)</th>
+          <th>Chi Phí/Năm<br/>(USD)</th>
+          <th>Nhận Xét</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td style="color: var(--vm); font-weight: 600;">VM</td>
+          <td>t2.medium (1 vCPU)</td>
+          <td>$0.0464</td>
+          <td>$33.79 (24/7)</td>
+          <td>$405.48</td>
+          <td><span class="badge badge-high">Chi phí cao</span></td>
+        </tr>
+        <tr>
+          <td style="color: var(--docker); font-weight: 600;">Docker</td>
+          <td>2× t2.small (2×0.5 vCPU)</td>
+          <td>$0.046</td>
+          <td>$33.65 (24/7)</td>
+          <td>$403.80</td>
+          <td><span class="badge badge-med">Tương đương VM</span></td>
+        </tr>
+        <tr>
+          <td style="color: var(--serverless); font-weight: 600;">Serverless</td>
+          <td>Lambda 256MB (auto-scale)</td>
+          <td>~$0.0008</td>
+          <td>~$0.58 (pay-per-use)</td>
+          <td>~$7.00</td>
+          <td><span class="badge badge-low">Rẻ nhất</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="info-box" style="margin-top: 24px;">
+    <strong>💡 Nhận Xét:</strong><br/>
+    Serverless tiết kiệm <strong>98%</strong> chi phí so với VM/Docker khi chạy trên nhu cầu không liên tục.
+    Tuy nhiên nếu ứng dụng cần <strong>chạy 24/7</strong>, Docker vẫn là lựa chọn tối ưu nhất.
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════
+     WORKLOAD COMPARISON
+════════════════════════════════════════════════════ -->
+<div class="section">
+  <div class="section-header">
+    <div class="section-title">🔥 So Sánh Chi Phí Theo Loại Workload</div>
+    <div class="section-sub">CPU-Bound, I/O-Bound, và Mixed tác vụ</div>
+  </div>
+
+  <div class="chart-grid-3">
+    <div class="chart-card">
+      <div class="chart-title">CPU Workload Cost</div>
+      <div class="chart-sub">Tính toán nặng (số nguyên tố)</div>
+      <div class="chart-wrap"><canvas id="chartWorkloadCpu"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">I/O Workload Cost</div>
+      <div class="chart-sub">Truy vấn Database</div>
+      <div class="chart-wrap"><canvas id="chartWorkloadIo"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Tasks Workload Cost</div>
+      <div class="chart-sub">Truy xuất danh sách</div>
+      <div class="chart-wrap"><canvas id="chartWorkloadTasks"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════
+     CONCLUSION
+════════════════════════════════════════════════════ -->
+<div class="section">
+  <div class="section-header">
+    <div class="section-title">🎯 Kết Luận Về Chi Phí CPU</div>
+    <div class="section-sub">Lựa chọn chiến lược chi phí tối ưu</div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px;">
+    <div class="chart-card">
+      <div style="font-size: 16px; font-weight: 700; color: var(--vm); margin-bottom: 12px;">🖥️ Virtual Machine</div>
+      <ul style="font-size: 14px; line-height: 1.8; margin-left: 16px;">
+        <li>✓ Chi phí cố định cao ($405/năm)</li>
+        <li>✓ Phù hợp ứng dụng 24/7</li>
+        <li>✗ CPU time cao (không tối ưu)</li>
+        <li>✗ Mất thời gian khởi động (45s)</li>
+      </ul>
+    </div>
+
+    <div class="chart-card">
+      <div style="font-size: 16px; font-weight: 700; color: var(--docker); margin-bottom: 12px;">🐳 Docker Container</div>
+      <ul style="font-size: 14px; line-height: 1.8; margin-left: 16px;">
+        <li>✓ Chi phí tương đương VM ($403/năm)</li>
+        <li>✓ CPU time hiệu quả hơn</li>
+        <li>✓ Khởi động nhanh (3.8s)</li>
+        <li>✗ Vẫn phải trả tiền 24/7</li>
+      </ul>
+    </div>
+
+    <div class="chart-card">
+      <div style="font-size: 16px; font-weight: 700; color: var(--serverless); margin-bottom: 12px;">⚡ Serverless</div>
+      <ul style="font-size: 14px; line-height: 1.8; margin-left: 16px;">
+        <li>✓ Chi phí ultra-thấp ($7/năm)</li>
+        <li>✓ Trả tiền theo nhu cầu</li>
+        <li>✓ Tự động scale</li>
+        <li>✗ Cold start delay (520ms)</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="info-box" style="margin-top: 24px;">
+    <strong>📌 Lời Khuyên Chi Phí CPU:</strong><br/>
+    1. <strong>Nhu cầu liên tục (24/7):</strong> Chọn Docker (tối ưu CPU efficiency + chi phí ổn định)<br/>
+    2. <strong>Tải không dự đoán được:</strong> Chọn Serverless (tối ưu chi phí, dùng bao nhiêu trả bấy nhiêu)<br/>
+    3. <strong>Bảo mật cao:</strong> Dùng VM (tách biệt hoàn toàn), nhưng chấp nhận chi phí cao
+  </div>
+</div>
+
+</div><!-- end main -->
+
+<footer>
+  NT533.Q21 - Hệ Tính Toán Phân Bố Đám Mây | CPU Cost Analysis | Generated <span id="genTime"></span>
+</footer>
+
+<script>
+if (typeof Chart === 'undefined') {
+  alert('Lỗi: Không thể tải Chart.js');
+} else {
+
+  let isLightMode = false;
+
+  function toggleTheme() {
+    isLightMode = !isLightMode;
+    document.body.classList.toggle('light-mode', isLightMode);
+    document.getElementById('themeBtn').textContent = isLightMode ? "Giao diện Tối" : "Giao diện Sáng";
+  }
+
+  Chart.defaults.color = '#94a3b8';
+  Chart.defaults.font.family = 'Inter';
+
+  const C = { vm: '#f59e0b', docker: '#06b6d4', serverless: '#a855f7' };
+  const labels = { vm: 'VM', docker: 'Docker', serverless: 'Serverless' };
+
+  // Load JSON data
+  fetch('../results/processed/results.json')
+    .then(r => r.json())
+    .then(data => {
+      renderCostAnalysis(data);
+    })
+    .catch(err => {
+      console.error('Error loading data:', err);
+      // Fallback: Render demo data from hardcoded
+      renderDemoAnalysis();
+    });
+
+  function renderCostAnalysis(jsonData) {
+    const bm = jsonData.benchmark_data;
+    const sm = jsonData.system_metrics;
+
+    // Filter concurrency 100, endpoint cpu
+    const c100 = bm.filter(r => r.concurrency === 100 && r.endpoint === 'cpu');
+
+    // Render table
+    const tbody = document.getElementById('costTableBody');
+    tbody.innerHTML = c100.map(row => {
+      const env = row.env;
+      const cpu_pct = sm[env].load_cpu_pct;
+      const badge = row.cpu_core_seconds_60s > 20 ? 'high' : row.cpu_core_seconds_60s > 10 ? 'med' : 'low';
+      return `
+        <tr>
+          <td style="font-weight: 600; color: ${C[env]}">${labels[env]}</td>
+          <td>${row.endpoint}</td>
+          <td>${row.rps.toFixed(1)}</td>
+          <td>${row.latency_avg.toFixed(1)}</td>
+          <td>${cpu_pct.toFixed(1)}</td>
+          <td>${row.cpu_time_per_req_ms.toFixed(2)}</td>
+          <td>${row.cpu_time_per_sec_ms.toFixed(1)}</td>
+          <td>${row.total_cpu_time_60s_ms.toFixed(0)}</td>
+          <td><strong>${row.cpu_core_seconds_60s.toFixed(2)}</strong></td>
+          <td><span class="badge badge-${badge}">${badge === 'high' ? 'Chi phí cao' : badge === 'med' ? 'Trung bình' : 'Tối ưu'}</span></td>
+        </tr>
+      `;
+    }).join('');
+
+    // Extract data for charts
+    const envs = ['vm', 'docker', 'serverless'];
+    const cpuPerReq = {};
+    const cpuTotal = {};
+    const coreSeconds = {};
+    const reqPerCpuSec = {};
+
+    envs.forEach(env => {
+      const row = c100.find(r => r.env === env);
+      if (row) {
+        cpuPerReq[env] = row.cpu_time_per_req_ms;
+        cpuTotal[env] = row.total_cpu_time_60s_ms / 1000; // convert to seconds
+        coreSeconds[env] = row.cpu_core_seconds_60s;
+        reqPerCpuSec[env] = row.req_per_cpu_sec;
+      }
+    });
+
+    // Build charts
+    barChart('chartCpuPerReq', Object.keys(cpuPerReq), Object.values(cpuPerReq), 'CPU Time per Request (ms)');
+    barChart('chartCpuTotal', Object.keys(cpuTotal), Object.values(cpuTotal), 'Total CPU Time (seconds)');
+    barChart('chartCoreSeconds', Object.keys(coreSeconds), Object.values(coreSeconds), 'CPU Core-Seconds');
+    barChart('chartReqPerCpuSec', Object.keys(reqPerCpuSec), Object.values(reqPerCpuSec), 'Requests per CPU Second');
+
+    // Workload comparison
+    const workloadData = {};
+    ['cpu', 'io', 'tasks'].forEach(ep => {
+      workloadData[ep] = {};
+      envs.forEach(env => {
+        const row = bm.find(r => r.env === env && r.endpoint === ep && r.concurrency === 100);
+        if (row) {
+          workloadData[ep][env] = row.cpu_core_seconds_60s || 0;
+        }
+      });
+    });
+
+    barChart('chartWorkloadCpu', envs.map(e => labels[e]), envs.map(e => workloadData.cpu[e] || 0), 'CPU Core-Seconds');
+    barChart('chartWorkloadIo', envs.map(e => labels[e]), envs.map(e => workloadData.io[e] || 0), 'CPU Core-Seconds');
+    barChart('chartWorkloadTasks', envs.map(e => labels[e]), envs.map(e => workloadData.tasks[e] || 0), 'CPU Core-Seconds');
+
+    // Gen time
+    document.getElementById('genTime').textContent = new Date(jsonData.generated_at).toLocaleString('vi-VN');
+  }
+
+  function barChart(canvasId, labels, data, yLabel) {
+    const envMap = { 'VM': 'vm', 'Docker': 'docker', 'Serverless': 'serverless' };
+    const colors = labels.map(l => {
+      const env = Object.keys(envMap).find(k => envMap[k] === l.toLowerCase()) || l;
+      return C[envMap[env] || env.toLowerCase()] || '#999';
+    });
+
+    new Chart(document.getElementById(canvasId), {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [{
+          label: yLabel,
+          data,
+          backgroundColor: colors.map(c => c + 'aa'),
+          borderColor: colors,
+          borderWidth: 2,
+          borderRadius: 8
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false }
+        },
+        scales: {
+          y: { beginAtZero: true }
+        }
+      }
+    });
+  }
+
+  function renderDemoAnalysis() {
+    document.getElementById('costTableBody').innerHTML = `
+      <tr><td colspan="10" style="text-align:center; color: var(--muted);">Không có dữ liệu - Chạy parse_results.py để tạo results.json</td></tr>
+    `;
+  }
+
+  document.getElementById('genTime').textContent = new Date().toLocaleString('vi-VN');
+}
+</script>
+
+</body>
+</html>

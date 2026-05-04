@@ -108,6 +108,44 @@ def parse_wrk_file(filepath):
     return result
 
 
+def calculate_cost_metrics(data, system_metrics):
+    """
+    Tính toán các chỉ số chi phí CPU time
+    
+    CPU Time Cost = Latency_avg (ms) × CPU_usage (%) / 100
+    
+    Giải thích:
+    - Nếu request mất 100ms và CPU dùng 80%, thì CPU time thực tế = 100 * 0.8 = 80ms CPU-time
+    - Nếu có 1000 requests, tổng CPU time = 80ms * 1000 = 80,000 ms = 80 seconds CPU-time
+    """
+    for row in data:
+        env = row.get('env')
+        if env not in system_metrics:
+            continue
+        
+        cpu_pct = system_metrics[env].get('load_cpu_pct', 50)
+        latency_avg = row.get('latency_avg', 0)
+        rps = row.get('rps', 0)
+        
+        # CPU time per request (ms)
+        cpu_time_per_req = latency_avg * cpu_pct / 100
+        row['cpu_time_per_req_ms'] = round(cpu_time_per_req, 2)
+        
+        # Total CPU time per second (ms/sec)
+        cpu_time_per_sec = rps * cpu_time_per_req
+        row['cpu_time_per_sec_ms'] = round(cpu_time_per_sec, 2)
+        
+        # Assuming 60-second test, total CPU time
+        total_cpu_time_ms = cpu_time_per_sec * 60
+        row['total_cpu_time_60s_ms'] = round(total_cpu_time_ms, 2)
+        
+        # Convert to CPU-core-seconds (1 core, 60 seconds = 60,000 ms)
+        row['cpu_core_seconds_60s'] = round(total_cpu_time_ms / 1000, 2)
+        
+        # Cost efficiency: RPS per CPU core-second (requests per second per CPU core)
+        row['req_per_cpu_sec'] = round(rps / (cpu_pct / 100) if cpu_pct > 0 else 0, 2)
+
+
 def load_results():
     data = []
     is_demo = False
@@ -145,9 +183,15 @@ def main():
     if is_demo:
         print("[INFO] No wrk results found in results/raw/ — using demo data")
 
+    # Calculate cost metrics
+    calculate_cost_metrics(results, SYSTEM_METRICS)
+
     # -- Save CSV --
     csv_path = PROCESSED_DIR / "results.csv"
-    fieldnames = ["env", "endpoint", "concurrency", "rps", "latency_avg", "latency_p50", "latency_p99", "errors"]
+    fieldnames = [
+        "env", "endpoint", "concurrency", "rps", "latency_avg", "latency_p50", "latency_p99", "errors",
+        "cpu_time_per_req_ms", "cpu_time_per_sec_ms", "total_cpu_time_60s_ms", "cpu_core_seconds_60s", "req_per_cpu_sec"
+    ]
     with open(csv_path, 'w', newline='', encoding='utf-8') as f:
         writer = csv.DictWriter(f, fieldnames=fieldnames, extrasaction='ignore')
         writer.writeheader()
@@ -167,15 +211,34 @@ def main():
         json.dump(payload, f, indent=2, ensure_ascii=False)
     print(f"[OK] JSON saved: {json_path}")
 
-    # -- Print summary table --
-    print("\nSummary (CPU benchmark, concurrency=100):")
-    print(f"{'Env':<12} {'RPS':>8} {'Avg (ms)':>12} {'P99 (ms)':>12} {'Errors':>8}")
-    print("-" * 55)
+    # -- Print summary table with CPU cost --
+    print("\n" + "="*100)
+    print("📊 CPU TIME COST ANALYSIS (Concurrency=100, CPU Workload)")
+    print("="*100)
+    print(f"{'Env':<12} {'RPS':>8} {'Latency':>10} {'CPU%':>6} {'CPU/req':>10} {'CPU/sec':>12} {'Total 60s':>12} {'Cores':>8}")
+    print(f"{'':.<12} {'(r/s)':>8} {'(ms)':>10} {'':>6} {'(ms)':>10} {'(ms)':>12} {'(ms)':>12} {'(s)':>8}")
+    print("-" * 100)
     for r in results:
         if r['endpoint'] == 'cpu' and r['concurrency'] == 100:
-            print(f"{r['env']:<12} {r['rps']:>8.1f} {r['latency_avg']:>12.1f} {r['latency_p99']:>12.1f} {r['errors']:>8}")
+            env = r['env']
+            rps = r['rps']
+            lat = r['latency_avg']
+            cpu_pct = SYSTEM_METRICS[env]['load_cpu_pct']
+            cpu_req = r['cpu_time_per_req_ms']
+            cpu_sec = r['cpu_time_per_sec_ms']
+            cpu_total = r['total_cpu_time_60s_ms']
+            cores = r['cpu_core_seconds_60s']
+            
+            print(f"{env:<12} {rps:>8.1f} {lat:>10.1f} {cpu_pct:>6.1f} {cpu_req:>10.2f} {cpu_sec:>12.2f} {cpu_total:>12.0f} {cores:>8.2f}")
+    
+    print("\n✅ Công thức tính toán CPU Time Cost:")
+    print("   • CPU time per request = Latency_avg × (CPU_usage % / 100)")
+    print("   • Total CPU per second = RPS × CPU_time_per_request")
+    print("   • Total CPU (60s test) = CPU_per_sec × 60")
+    print("   • CPU core-seconds = Total CPU time / 1000 (giả sử single-core)")
+    print()
 
-    print("\n[DONE] Open dashboard/index.html to view charts.")
+    print("[DONE] Open dashboard/index.html to view charts.")
 
 
 if __name__ == "__main__":
